@@ -2,7 +2,7 @@
 
 Aplicativo comunitário da Grande São Pedro (Vitória - ES): os comércios publicam novidades em um feed no estilo Instagram, os supermercados soltam as ofertas do dia, e os moradores encontram tudo em um mapa da região, pegam cupons e usam o mural do bairro.
 
-O visual e a navegação seguem o instaComex (tema escuro, barra flutuante com cinco abas, entrada como visitante, instalável na tela inicial do celular).
+A navegação segue o instaComex (barra flutuante com cinco abas, entrada como visitante, instalável na tela inicial do celular). As cores são próprias: tema claro, azul-marinho como cor principal e laranja nos preços e destaques. Todas ficam no começo de `web/src/styles/base.css`.
 
 > "Conecta São Pedro" é um nome provisório. Para trocar: `server/src/config.js` (`APP.name`), `web/index.html` (título), `web/vite.config.js` (nome do aplicativo instalado) e o logo em `web/public/`.
 

@@ -79,7 +79,7 @@ export function MapView({ businesses, selectedId, onSelect, focus }){
             if(me.current){
                 me.current.remove();
             }
-            me.current = L.circleMarker([focus.lat, focus.lng], { radius: 9, color: '#ffffff', weight: 3, fillColor: '#4aa3ff', fillOpacity: 1 }).addTo(map.current);
+            me.current = L.circleMarker([focus.lat, focus.lng], { radius: 9, color: '#ffffff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(map.current);
         }
     }, [focus]);
 

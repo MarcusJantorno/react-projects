@@ -3,39 +3,39 @@ import { ArrowRight, DeviceMobile, MapTrifold, Megaphone, Tag } from '@phosphor-
 import { useApp } from '../lib/app';
 import { useInstall } from '../lib/install';
 
-// Ilustração própria (sem foto): a baía, os morros e as casas da região ao entardecer.
+// Ilustração própria (sem foto): a baía, os morros e as casas da região ao pôr do sol, nas cores do aplicativo.
 export function Scenery(){
     return (
         <svg className="scenery" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
             <defs>
                 <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#0d3b44" />
-                    <stop offset="0.55" stopColor="#1f6f6a" />
-                    <stop offset="1" stopColor="#f0b37a" />
+                    <stop offset="0" stopColor="#0d3174" />
+                    <stop offset="0.3" stopColor="#2f6fd0" />
+                    <stop offset="0.52" stopColor="#fdba74" />
                 </linearGradient>
                 <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#2a8c86" />
-                    <stop offset="1" stopColor="#07262c" />
+                    <stop offset="0" stopColor="#2f6fd0" />
+                    <stop offset="1" stopColor="#0a2350" />
                 </linearGradient>
             </defs>
             <rect width="800" height="1000" fill="url(#sky)" />
-            <circle cx="590" cy="470" r="70" fill="#ffe2b0" opacity="0.9" />
-            <path d="M0 520 Q 120 430 250 500 T 520 470 T 800 500 V 640 H 0 Z" fill="#0f4a4c" />
-            <path d="M0 560 Q 180 480 340 550 T 800 540 V 660 H 0 Z" fill="#0b3639" />
-            <g fill="#ffd9a3" opacity="0.85">
+            <circle cx="590" cy="470" r="70" fill="#ffe9c2" />
+            <path d="M0 520 Q 120 430 250 500 T 520 470 T 800 500 V 640 H 0 Z" fill="#1c4fa3" />
+            <path d="M0 560 Q 180 480 340 550 T 800 540 V 660 H 0 Z" fill="#123a7f" />
+            <g fill="#ffe2bd">
                 <rect x="70" y="548" width="16" height="14" /><rect x="96" y="540" width="14" height="22" /><rect x="122" y="552" width="18" height="12" />
                 <rect x="190" y="530" width="16" height="16" /><rect x="214" y="538" width="12" height="12" /><rect x="250" y="542" width="18" height="14" />
                 <rect x="560" y="536" width="14" height="14" /><rect x="584" y="528" width="16" height="22" /><rect x="640" y="540" width="18" height="12" />
                 <rect x="700" y="532" width="14" height="16" />
             </g>
             <rect y="620" width="800" height="380" fill="url(#sea)" />
-            <g stroke="#9ee6d0" strokeWidth="3" strokeLinecap="round" opacity="0.35" fill="none">
+            <g stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.35" fill="none">
                 <path d="M60 700 q 30 -14 60 0 t 60 0" /><path d="M420 760 q 30 -14 60 0 t 60 0" /><path d="M180 860 q 30 -14 60 0 t 60 0" /><path d="M560 900 q 30 -14 60 0 t 60 0" />
             </g>
             <g transform="translate(300 668)">
-                <path d="M0 22 H 120 L 100 46 H 20 Z" fill="#06231f" />
-                <path d="M58 22 V -40 L 104 14 Z" fill="#f1f7f7" opacity="0.9" />
-                <path d="M54 22 V -26 L 18 14 Z" fill="#9ee6d0" opacity="0.9" />
+                <path d="M0 22 H 120 L 100 46 H 20 Z" fill="#0a2350" />
+                <path d="M58 22 V -40 L 104 14 Z" fill="#ffffff" />
+                <path d="M54 22 V -26 L 18 14 Z" fill="#f97316" />
             </g>
         </svg>
     );

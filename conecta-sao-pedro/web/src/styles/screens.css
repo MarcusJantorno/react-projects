@@ -30,7 +30,7 @@
 }
 
 .shortcut:hover {
-    border-color: rgba(158, 230, 208, 0.45);
+    border-color: var(--accent-line);
     transform: translateY(-2px);
 }
 
@@ -65,7 +65,7 @@
 }
 
 .bairro:hover {
-    border-color: rgba(158, 230, 208, 0.45);
+    border-color: var(--accent-line);
 }
 
 .bairro small {
@@ -86,8 +86,8 @@
     align-items: center;
     gap: 14px;
     padding: 20px;
-    border-color: rgba(158, 230, 208, 0.3);
-    background: linear-gradient(120deg, rgba(158, 230, 208, 0.12), rgba(255, 255, 255, 0.03));
+    border-color: var(--accent-line);
+    background: linear-gradient(120deg, #e6eefc, #ffffff);
 }
 
 .cta > svg {
@@ -164,7 +164,7 @@
 .highlight__ring {
     position: relative;
     padding: 3px;
-    border: 2px solid var(--accent);
+    border: 2px solid var(--highlight-fill);
     border-radius: 50%;
 }
 
@@ -176,10 +176,10 @@
     height: 22px;
     display: grid;
     place-items: center;
-    border: 2px solid var(--bg-soft);
+    border: 2px solid var(--card);
     border-radius: 50%;
-    background: var(--gold);
-    color: #3b2a04;
+    background: var(--highlight-fill);
+    color: var(--highlight-ink);
 }
 
 .highlight small {
@@ -221,7 +221,7 @@
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     border-radius: 16px;
-    background: var(--surface);
+    background: var(--inset);
 }
 
 .post__media::-webkit-scrollbar {
@@ -364,7 +364,7 @@
 
 .ad {
     overflow: hidden;
-    border-color: rgba(255, 210, 122, 0.35);
+    border-color: var(--highlight-line);
 }
 
 .ad__image {
@@ -386,7 +386,7 @@
     font-weight: 600;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: var(--gold);
+    color: var(--highlight);
 }
 
 .ad--compact {
@@ -432,8 +432,8 @@
 }
 
 .offer__off {
-    background: var(--gold);
-    color: #3b2a04;
+    background: var(--highlight-fill);
+    color: var(--highlight-ink);
 }
 
 .offer__best {
@@ -452,7 +452,7 @@
 .offer__price strong {
     font-size: 1.45rem;
     letter-spacing: -0.02em;
-    color: var(--gold);
+    color: var(--highlight);
 }
 
 .offer__price small, .offer__old {
@@ -486,6 +486,7 @@
     gap: 8px;
     min-height: 44px;
     padding: 0 14px 0 7px;
+    background: var(--card);
     border: 1px solid var(--line-strong);
     border-radius: 999px;
     font-size: 0.88rem;
@@ -508,7 +509,7 @@
 }
 
 .shoplist h3 small {
-    color: var(--gold);
+    color: var(--highlight);
     font-weight: 600;
 }
 
@@ -547,7 +548,7 @@
 }
 
 .shoplist__total strong {
-    color: var(--gold);
+    color: var(--highlight);
 }
 
 /* ---- comércio (linha da lista) ---- */
@@ -561,7 +562,7 @@
 }
 
 .biz:hover {
-    border-color: rgba(158, 230, 208, 0.45);
+    border-color: var(--accent-line);
 }
 
 .biz__info {
@@ -596,15 +597,15 @@
 }
 
 .biz__rating {
-    color: var(--gold);
+    color: var(--highlight);
 }
 
 .is-open {
-    color: var(--accent) !important;
+    color: var(--ok) !important;
 }
 
 .is-closed {
-    color: var(--coral) !important;
+    color: var(--danger) !important;
 }
 
 .biz > .tag {
@@ -626,7 +627,7 @@
     gap: 14px;
     padding: 16px;
     border-style: dashed;
-    border-color: rgba(158, 230, 208, 0.4);
+    border-color: var(--accent-line);
 }
 
 .coupon__info {
@@ -701,7 +702,7 @@
     /* Altura sempre em pixels inteiros (a segunda linha vale nos navegadores que sabem arredondar). */
     height: 420px;
     height: round(clamp(320px, 52vh, 520px), 1px);
-    background: var(--surface);
+    background: var(--inset);
     z-index: 0;
 }
 
@@ -713,26 +714,20 @@
     margin: 8px 0;
 }
 
-/* Os mapas do OpenStreetMap são claros: este filtro escurece para combinar com o tema. */
-.leaflet-container .leaflet-tile-pane {
-    filter: invert(1) hue-rotate(170deg) brightness(0.92) contrast(0.9) saturate(0.55);
-}
-
-/* O fundo fica num tom próximo ao do mapa escurecido: assim as emendas entre os quadros não aparecem
-   (o cinza claro padrão da biblioteca deixava linhas visíveis em telas de alta densidade). */
+/* Fundo no tom de terra do mapa, para as emendas entre os quadros não aparecerem. */
 .map.leaflet-container {
     font-family: inherit;
-    background: #1b1d1c;
+    background: #f2efe9;
 }
 
 .leaflet-control-attribution {
-    background: rgba(6, 24, 28, 0.75) !important;
+    background: rgba(255, 255, 255, 0.85) !important;
     color: var(--muted) !important;
     font-size: 0.68rem;
 }
 
 .leaflet-control-attribution a {
-    color: var(--text-soft) !important;
+    color: var(--accent) !important;
 }
 
 .leaflet-bar {
@@ -760,10 +755,10 @@
     width: 26px;
     height: 26px;
     margin: 2px;
-    border: 3px solid #06181c;
+    border: 3px solid #fff;
     border-radius: 50% 50% 50% 0;
     transform: rotate(-45deg);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 3px 8px rgba(13, 33, 69, 0.5);
 }
 
 .pin--pro {
@@ -771,11 +766,11 @@
 }
 
 .pin--basic {
-    background: #8fa3a8;
+    background: #6f7f9c;
 }
 
 .pin--on {
-    background: var(--gold);
+    background: var(--highlight-fill);
     transform: rotate(-45deg) scale(1.3);
 }
 
@@ -796,7 +791,8 @@
     border: 1px solid var(--line-strong);
     border-radius: 12px;
     background: var(--surface-2);
-    color: var(--text);
+    color: var(--accent);
+    box-shadow: var(--card-shadow);
 }
 
 .map-card__legend {
@@ -810,7 +806,7 @@
     padding: 8px 12px;
     border: 1px solid var(--line-strong);
     border-radius: 12px;
-    background: rgba(6, 24, 28, 0.85);
+    background: var(--glass);
     font-size: 0.74rem;
     color: var(--text-soft);
 }
@@ -832,7 +828,7 @@
 }
 
 .pin-dot--basic {
-    background: #8fa3a8;
+    background: #6f7f9c;
 }
 
 .map-card__selected {
@@ -847,7 +843,7 @@
     padding: 10px;
     border: 1px solid var(--line-strong);
     border-radius: 18px;
-    background: rgba(10, 33, 38, 0.96);
+    background: var(--card);
     box-shadow: var(--shadow);
 }
 
@@ -930,7 +926,7 @@
 
 .profile__cover {
     height: 150px;
-    background: linear-gradient(120deg, var(--surface-3), var(--surface));
+    background: linear-gradient(120deg, #cddbf6, #e6eefc);
 }
 
 .profile__cover img {
@@ -948,7 +944,7 @@
 
 .profile__body > .logo {
     margin-top: -42px;
-    border: 4px solid var(--bg-soft);
+    border: 4px solid var(--card);
     box-shadow: var(--shadow);
 }
 
@@ -1080,7 +1076,7 @@
 }
 
 .notification.is-new {
-    border-color: rgba(158, 230, 208, 0.45);
+    border-color: var(--accent-line);
     background: var(--accent-wash);
 }
 
@@ -1124,8 +1120,8 @@
 }
 
 .plan--featured, .plan--current {
-    border-color: rgba(158, 230, 208, 0.5);
-    background: linear-gradient(160deg, rgba(158, 230, 208, 0.14), rgba(255, 255, 255, 0.03));
+    border-color: var(--accent);
+    background: linear-gradient(160deg, #e6eefc, #ffffff);
 }
 
 .plan__flag {
@@ -1188,11 +1184,11 @@
     gap: 10px;
     padding: 32px 22px;
     text-align: center;
-    border-color: rgba(255, 210, 122, 0.4);
+    border-color: var(--highlight-line);
 }
 
 .paywall > svg {
-    color: var(--gold);
+    color: var(--highlight-strong);
 }
 
 .paywall p {
@@ -1255,7 +1251,7 @@
 }
 
 .chart__grid {
-    stroke: rgba(255, 255, 255, 0.1);
+    stroke: var(--line);
     stroke-width: 1;
 }
 
@@ -1276,7 +1272,7 @@
 }
 
 .chart__bar.is-active {
-    fill: #5fd3b5;
+    fill: var(--chart-active);
 }
 
 .chart__hit {
@@ -1538,7 +1534,7 @@
     gap: 12px;
     padding: 14px 16px;
     border-radius: var(--radius-sm);
-    background: rgba(0, 0, 0, 0.22);
+    background: var(--inset);
 }
 
 .pay__summary span {
@@ -1587,6 +1583,7 @@
     height: 220px;
     margin: 0 auto;
     padding: 10px;
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     background: #fff;
 }
@@ -1602,7 +1599,7 @@
     overflow: auto;
     padding: 10px 12px;
     border-radius: 10px;
-    background: rgba(0, 0, 0, 0.3);
+    background: var(--inset);
     font-size: 0.78rem;
     overflow-wrap: anywhere;
     color: var(--text-soft);
@@ -1625,11 +1622,11 @@
 }
 
 .pay__done > svg {
-    color: var(--accent);
+    color: var(--ok);
 }
 
 .pay__done[role='alert'] > svg {
-    color: var(--coral);
+    color: var(--danger);
 }
 
 .pay__done strong {
