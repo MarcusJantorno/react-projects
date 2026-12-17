@@ -13,7 +13,7 @@ export function loadUser(req, res, next){
     if(header.startsWith('Bearer ')){
         try{
             const payload = jwt.verify(header.slice(7), config.jwtSecret);
-            req.user = db.prepare('SELECT id, name, email, role, bairro, avatar_url, created_at FROM users WHERE id = ?').get(payload.sub) || null;
+            req.user = db.prepare('SELECT id, name, email, role, bairro, avatar_url, created_at FROM users WHERE id = ? AND blocked = 0').get(payload.sub) || null;
         }catch{
             req.user = null;
         }

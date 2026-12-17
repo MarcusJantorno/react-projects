@@ -26,18 +26,42 @@ router.get('/notices', (req, res) => {
         params.cursor = cursor;
     }
     const rows = db.prepare(`
-        SELECT n.id, n.category, n.title, n.text, n.image_url, n.contact, n.bairro, n.created_at, n.user_id,
+        SELECT n.id, n.category, n.title, n.text, n.image_url, n.contact, n.bairro, n.created_at, n.user_id, n.pinned,
             u.name AS user_name, u.avatar_url AS user_avatar
         FROM notices n JOIN users u ON u.id = n.user_id
         WHERE ${where.join(' AND ')}
         ORDER BY n.id DESC
         LIMIT 21
     `).all(params);
-    const notices = rows.slice(0, 20).map(({ user_id: userId, ...notice }) => ({
+    const page = rows.slice(0, 20).map(({ user_id: userId, ...notice }) => ({
         ...notice,
+        pinned: Boolean(notice.pinned),
         can_delete: Boolean(viewer && (viewer.id === userId || viewer.role === 'admin'))
     }));
-    res.json({ notices, next_cursor: rows.length > 20 ? notices[notices.length - 1].id : null });
+    // Os avisos oficiais (fixados pela administração) aparecem no topo da primeira página.
+    let notices = page;
+    if(cursor === 0){
+        const pinnedParams = { now: params.now };
+        const pinnedWhere = ['n.expires_at > @now', 'n.pinned = 1'];
+        if(params.category){
+            pinnedWhere.push('n.category = @category');
+            pinnedParams.category = params.category;
+        }
+        const pinned = db.prepare(`
+            SELECT n.id, n.category, n.title, n.text, n.image_url, n.contact, n.bairro, n.created_at, n.user_id, n.pinned,
+                u.name AS user_name, u.avatar_url AS user_avatar
+            FROM notices n JOIN users u ON u.id = n.user_id
+            WHERE ${pinnedWhere.join(' AND ')}
+            ORDER BY n.id DESC LIMIT 5
+        `).all(pinnedParams).map(({ user_id: userId, ...notice }) => ({
+            ...notice,
+            pinned: true,
+            can_delete: Boolean(viewer && (viewer.id === userId || viewer.role === 'admin'))
+        }));
+        const pinnedIds = new Set(pinned.map((notice) => notice.id));
+        notices = [...pinned, ...page.filter((notice) => !pinnedIds.has(notice.id))];
+    }
+    res.json({ notices, next_cursor: rows.length > 20 ? page[page.length - 1].id : null });
 });
 
 router.post('/notices', requireAuth, (req, res) => {

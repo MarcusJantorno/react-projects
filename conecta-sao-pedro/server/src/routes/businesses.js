@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { APP, BAIRROS, CATEGORIES, DEFAULT_PLANS } from '../config.js';
+import QRCode from 'qrcode';
+import { config, APP, BAIRROS, CATEGORIES, DEFAULT_PLANS } from '../config.js';
 import { db, getSetting } from '../db.js';
 import { requireAuth, ownedBusiness } from '../auth.js';
 import { BUSINESS_SELECT, presentBusiness, subscriptionOf, extendSubscription, notify, track } from '../services.js';
@@ -9,7 +10,7 @@ export const router = Router();
 
 const bairroNames = BAIRROS.map((bairro) => bairro.name);
 const categoryIds = CATEGORIES.map((category) => category.id);
-const EVENT_TYPES = ['view', 'whatsapp', 'route', 'phone'];
+const EVENT_TYPES = ['view', 'whatsapp', 'route', 'phone', 'order'];
 
 function parsePhone(value, label){
     let digits = onlyDigits(value);
@@ -286,15 +287,23 @@ router.post('/:id/reviews', requireAuth, (req, res) => {
     res.status(201).json({ ok: true });
 });
 
+// QR Code que leva ao perfil do comércio, para imprimir e colar no balcão ou na vitrine.
+router.get('/:id/qrcode', requireAuth, async (req, res) => {
+    const business = ownedBusiness(req, req.params.id);
+    const url = `${config.publicUrl}/c/${business.slug}`;
+    const qr = await QRCode.toDataURL(url, { margin: 2, width: 640, color: { dark: '#0a2350', light: '#ffffff' } });
+    res.json({ url, qr });
+});
+
 // Painel do comerciante: números dos últimos 30 dias.
 router.get('/:id/stats', requireAuth, (req, res) => {
     const business = ownedBusiness(req, req.params.id);
     const since = todayBR(-29);
     const rows = db.prepare('SELECT day, type, count FROM business_stats WHERE business_id = ? AND day >= ? ORDER BY day').all(business.id, since);
-    const totals = { view: 0, whatsapp: 0, route: 0, phone: 0 };
+    const totals = { view: 0, whatsapp: 0, route: 0, phone: 0, order: 0 };
     const days = {};
     for(let offset = -29; offset <= 0; offset++){
-        days[todayBR(offset)] = { view: 0, whatsapp: 0, route: 0, phone: 0 };
+        days[todayBR(offset)] = { view: 0, whatsapp: 0, route: 0, phone: 0, order: 0 };
     }
     for(const row of rows){
         if(days[row.day] && row.type in totals){

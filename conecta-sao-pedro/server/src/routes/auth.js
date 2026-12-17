@@ -62,6 +62,9 @@ router.post('/login', authLimiter, (req, res) => {
     if(!user || !bcrypt.compareSync(password.slice(0, 72), user.password_hash)){
         fail(401, 'E-mail ou senha incorretos.');
     }
+    if(user.blocked){
+        fail(403, 'Esta conta foi bloqueada pela administração.');
+    }
     res.json({ token: signToken(user), ...session(user.id) });
 });
 

@@ -258,6 +258,30 @@ db.exec(`
     );
     CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, id);
 
+    CREATE TABLE IF NOT EXISTS stories (
+        id INTEGER PRIMARY KEY,
+        business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+        image_url TEXT NOT NULL,
+        caption TEXT NOT NULL DEFAULT '',
+        views INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_stories_active ON stories(expires_at, business_id);
+
+    CREATE TABLE IF NOT EXISTS products (
+        id INTEGER PRIMARY KEY,
+        business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+        name TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        section TEXT NOT NULL DEFAULT '',
+        price_cents INTEGER NOT NULL,
+        image_url TEXT,
+        available INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_products_business ON products(business_id, section, name);
+
     CREATE TABLE IF NOT EXISTS business_stats (
         business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
         day TEXT NOT NULL,
@@ -266,6 +290,16 @@ db.exec(`
         PRIMARY KEY (business_id, day, type)
     );
 `);
+
+// Colunas acrescentadas depois da primeira versão: entram em bancos que já existem sem perder dados.
+function addColumn(table, column, definition){
+    const exists = db.prepare(`PRAGMA table_info(${table})`).all().some((item) => item.name === column);
+    if(!exists){
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+    }
+}
+addColumn('users', 'blocked', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('notices', 'pinned', 'INTEGER NOT NULL DEFAULT 0');
 
 // Planos, pacotes de anúncio e ajustes nascem com os valores padrão e depois ficam por conta do admin.
 const insertPlan = db.prepare(`

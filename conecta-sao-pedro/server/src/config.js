@@ -172,6 +172,9 @@ export const LIMITS = {
     offersPerBatch: 60,
     offerMaxDays: 7,
     noticeDays: 30,
+    storyHours: 24,
+    storiesPerBusiness: 10,
+    productsPerBusiness: 150,
     // O Mercado Pago aceita expiração do Pix a partir de 30 minutos; 60 dá folga para diferença de relógio.
     pixMinutes: 60
 };

@@ -25,7 +25,7 @@ if(hasData && !reset){
 
 if(reset){
     db.pragma('foreign_keys = OFF');
-    for(const table of ['notifications', 'reports', 'notices', 'reviews', 'coupon_claims', 'coupons', 'offers', 'follows', 'comments',
+    for(const table of ['stories', 'products', 'notifications', 'reports', 'notices', 'reviews', 'coupon_claims', 'coupons', 'offers', 'follows', 'comments',
         'post_saves', 'post_likes', 'posts', 'payments', 'ads', 'subscriptions', 'claims', 'business_stats', 'businesses', 'users']){
         db.prepare(`DELETE FROM ${table}`).run();
     }
@@ -81,6 +81,24 @@ function cardImage(name, category, { label, lines, footer, number }){
     <rect x="80" y="900" width="920" height="2" fill="${light}" opacity="0.35"/>
     <text x="80" y="970" font-size="34" fill="${light}">${escapeXml(footer)}</text>
     <text x="1000" y="970" font-size="26" text-anchor="end" fill="${light}" opacity="0.7">imagem de exemplo</text>
+</svg>`);
+}
+
+function storyImage(name, category, { label, lines, footer }){
+    const [dark, mid, light] = PALETTES[category] || PALETTES.automotivo;
+    const headline = lines.map((line, index) => `<text x="90" y="${820 + index * 130}" font-size="112" font-weight="700" fill="#ffffff">${escapeXml(line)}</text>`).join('');
+    return writeSvg(name, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" font-family="'DM Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+    <defs>
+        <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${dark}"/><stop offset="1" stop-color="${mid}"/></linearGradient>
+    </defs>
+    <rect width="1080" height="1920" fill="url(#g)"/>
+    <circle cx="900" cy="330" r="360" fill="${light}" opacity="0.10"/>
+    <circle cx="140" cy="1700" r="300" fill="${light}" opacity="0.08"/>
+    <text x="90" y="640" font-size="40" font-weight="600" letter-spacing="8" fill="${light}">${escapeXml(label.toUpperCase())}</text>
+    ${headline}
+    <rect x="90" y="1500" width="900" height="3" fill="${light}" opacity="0.35"/>
+    <text x="90" y="1580" font-size="44" fill="${light}">${escapeXml(footer)}</text>
+    <text x="90" y="1640" font-size="30" fill="${light}" opacity="0.7">imagem de exemplo</text>
 </svg>`);
 }
 
@@ -309,6 +327,54 @@ for(const key of ['mare', 'pao', 'moqueca', 'pet']){
     });
 }
 
+// ---- stories no ar (24 horas) ----
+
+const insertStory = db.prepare('INSERT INTO stories (business_id, image_url, caption, views, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)');
+const STORIES = [
+    { key: 'pao', hours: 1, label: 'Agora', lines: ['Saiu pão', 'quentinho!'], caption: 'Fornada das 15h saindo agora.' },
+    { key: 'moqueca', hours: 3, label: 'Hoje', lines: ['Música', 'ao vivo', 'às 20h.'], caption: 'Reserve sua mesa pelo WhatsApp.' },
+    { key: 'moqueca', hours: 2, label: 'Prato do dia', lines: ['Torta', 'capixaba.'], caption: 'Só enquanto durar!' },
+    { key: 'mare', hours: 5, label: 'Só hoje', lines: ['Hortifrúti', 'com 20%', 'de desconto.'], caption: 'Veja todos os preços na aba Ofertas.' }
+];
+STORIES.forEach((story, index) => {
+    const business = ids[story.key];
+    const createdAt = addDays(nowISO(), -story.hours / 24);
+    const image = storyImage(`demo-story-${index + 1}.svg`, business.category, { label: story.label, lines: story.lines, footer: business.name });
+    insertStory.run(business.id, image, story.caption, 12 + index * 7, createdAt, addDays(createdAt, 1));
+});
+
+// ---- catálogo com pedido pelo WhatsApp ----
+
+const insertProduct = db.prepare(`
+    INSERT INTO products (business_id, name, description, section, price_cents, available, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)
+`);
+const PRODUCTS = {
+    moqueca: [
+        ['Moqueca capixaba de badejo', 'Para 2 pessoas, com arroz, pirão e banana da terra', 'Pratos', 12900],
+        ['Torta capixaba', 'Fatia generosa', 'Pratos', 2800],
+        ['Casquinha de siri', 'Unidade', 'Entradas', 1800],
+        ['Bolinho de bacalhau', 'Porção com 8', 'Entradas', 3200],
+        ['Suco natural', 'Laranja, abacaxi ou maracujá', 'Bebidas', 900]
+    ],
+    pao: [
+        ['Pão francês', 'Quilo', 'Pães', 1690],
+        ['Pão de queijo', 'Unidade', 'Pães', 350],
+        ['Bolo de fubá com goiabada', 'Fatia', 'Doces', 600],
+        ['Café coado', 'Copo', 'Bebidas', 400]
+    ],
+    lanche: [
+        ['Hambúrguer artesanal', '150g, queijo, alface e tomate', 'Lanches', 2490],
+        ['Pastel de carne', 'Unidade', 'Lanches', 900],
+        ['Batata frita', 'Porção grande', 'Porções', 1400],
+        ['Açaí 500ml', 'Com granola e banana', 'Sobremesas', 1800]
+    ]
+};
+for(const [key, list] of Object.entries(PRODUCTS)){
+    for(const [name, description, section, price] of list){
+        insertProduct.run(ids[key].id, name, description, section, price, nowISO());
+    }
+}
+
 // ---- mural da comunidade ----
 
 const insertNotice = db.prepare(`
@@ -326,6 +392,9 @@ for(const [userId, category, title, text, contact, bairro, hoursAgo] of NOTICES)
     insertNotice.run(userId, category, title, text, contact, bairro, createdAt, addDays(createdAt, 30));
 }
 
+// O aviso de boas-vindas da administração fica fixado no topo do mural, como aviso oficial.
+db.prepare('UPDATE notices SET pinned = 1 WHERE user_id = ?').run(admin);
+
 // ---- estatísticas dos últimos 30 dias (para o gráfico do painel do comerciante) ----
 
 const insertStat = db.prepare('INSERT INTO business_stats (business_id, day, type, count) VALUES (?, ?, ?, ?)');
@@ -335,6 +404,9 @@ Object.values(ids).filter((business) => business.plan).forEach((business, order)
         insertStat.run(business.id, todayBR(offset), 'view', wave + order);
         insertStat.run(business.id, todayBR(offset), 'whatsapp', Math.max(1, Math.round(wave / 6)));
         insertStat.run(business.id, todayBR(offset), 'route', Math.max(0, Math.round(wave / 12)));
+        if(PRODUCTS[business.key]){
+            insertStat.run(business.id, todayBR(offset), 'order', Math.max(0, Math.round(wave / 9)));
+        }
     }
 });
 

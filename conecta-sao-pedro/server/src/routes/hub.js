@@ -3,7 +3,7 @@ import { APP, BAIRROS, CATEGORIES, OFFER_CATEGORIES, OFFER_UNITS, NOTICE_CATEGOR
 import { db, listPlans, listAdPackages, getSetting } from '../db.js';
 import { gateway } from '../payments/index.js';
 import { BUSINESS_SELECT, presentBusiness } from '../services.js';
-import { nowISO, todayBR } from '../util.js';
+import { nowISO, todayBR, normalize } from '../util.js';
 
 export const router = Router();
 
@@ -63,4 +63,69 @@ router.get('/hub', (req, res) => {
         notices,
         newest: newest.map(presentBusiness)
     });
+});
+
+// Busca geral: comércios, produtos do catálogo, ofertas de hoje, publicações e avisos do mural.
+// Ignora acentos e maiúsculas; todas as palavras digitadas precisam aparecer.
+router.get('/search', (req, res) => {
+    const query = normalize(req.query.q);
+    const words = query.split(' ').filter(Boolean).slice(0, 5);
+    const empty = { query: '', businesses: [], products: [], offers: [], posts: [], notices: [] };
+    if(query.length < 2){
+        return res.json(empty);
+    }
+    const matches = (...values) => {
+        const haystack = normalize(values.join(' '));
+        return words.every((word) => haystack.includes(word));
+    };
+    const now = nowISO();
+    const today = todayBR();
+    const params = { now };
+    const likes = words.map((word, index) => {
+        params[`w${index}`] = `%${word}%`;
+        return index;
+    });
+
+    const businesses = db.prepare(`
+        ${BUSINESS_SELECT}
+        WHERE b.status = 'active' AND ${likes.map((index) => `b.search_text LIKE @w${index}`).join(' AND ')}
+        ORDER BY (active_plan IS NULL), b.name COLLATE NOCASE LIMIT 8
+    `).all(params).map(presentBusiness);
+
+    const offerParams = { today };
+    likes.forEach((index) => {
+        offerParams[`w${index}`] = params[`w${index}`];
+    });
+    const offers = db.prepare(`
+        SELECT o.id, o.product, o.unit, o.price_cents, o.old_price_cents,
+            b.id AS business_id, b.name AS business_name, b.slug AS business_slug, b.logo_url AS business_logo
+        FROM offers o JOIN businesses b ON b.id = o.business_id
+        WHERE b.status = 'active' AND o.valid_from <= @today AND o.valid_until >= @today
+            AND ${likes.map((index) => `o.search_text LIKE @w${index}`).join(' AND ')}
+        ORDER BY o.price_cents LIMIT 8
+    `).all(offerParams);
+
+    const products = db.prepare(`
+        SELECT p.id, p.name, p.description, p.section, p.price_cents, p.image_url,
+            b.name AS business_name, b.slug AS business_slug
+        FROM products p JOIN businesses b ON b.id = p.business_id
+        WHERE p.available = 1 AND b.status = 'active'
+        ORDER BY p.id DESC LIMIT 2000
+    `).all().filter((item) => matches(item.name, item.description, item.section)).slice(0, 8)
+        .map(({ description, section, ...item }) => item);
+
+    const posts = db.prepare(`
+        SELECT p.id, p.caption, p.images, p.created_at, b.name AS business_name, b.slug AS business_slug, b.logo_url AS business_logo
+        FROM posts p JOIN businesses b ON b.id = p.business_id
+        WHERE b.status = 'active'
+        ORDER BY p.id DESC LIMIT 500
+    `).all().filter((item) => matches(item.caption)).slice(0, 6)
+        .map(({ images, caption, ...item }) => ({ ...item, caption: caption.slice(0, 160), image: JSON.parse(images)[0] || null }));
+
+    const notices = db.prepare(`
+        SELECT id, category, title, text, bairro, created_at FROM notices WHERE expires_at > ? ORDER BY id DESC LIMIT 500
+    `).all(now).filter((item) => matches(item.title, item.text)).slice(0, 6)
+        .map(({ text, ...item }) => item);
+
+    res.json({ query, businesses, products, offers, posts, notices });
 });
