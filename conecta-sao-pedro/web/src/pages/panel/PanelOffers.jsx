@@ -136,8 +136,8 @@ export function PanelOffers({ business }){
                     </select>
                 </Field>
                 {error && <p className="form-error" role="alert">{error}</p>}
-                <div className="row">
-                    <button type="button" className="btn btn--soft" onClick={repeat} disabled={busy}>
+                <div className="row row--wrap">
+                    <button type="button" className="btn btn--soft row__grow" onClick={repeat} disabled={busy}>
                         <ArrowsClockwise size={18} aria-hidden="true" /> Repetir o último dia
                     </button>
                     <button className="btn row__grow" disabled={busy}>{busy ? 'Enviando...' : 'Publicar ofertas'}</button>
@@ -158,7 +158,7 @@ export function PanelOffers({ business }){
                                     <small className="muted">até {dateBR(offer.valid_until)}</small>
                                 </span>
                                 <span className="table-list__value">
-                                    <strong>{money(offer.price_cents)}</strong>/{offer.unit}
+                                    <span><strong>{money(offer.price_cents)}</strong>/{offer.unit}</span>
                                     {offer.old_price_cents && <s>{money(offer.old_price_cents)}</s>}
                                 </span>
                                 <button className="icon-btn icon-btn--sm" aria-label={`Apagar oferta de ${offer.product}`} onClick={() => remove(offer)}>

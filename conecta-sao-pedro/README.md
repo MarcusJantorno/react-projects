@@ -1,0 +1,134 @@
+# Conecta São Pedro
+
+Aplicativo comunitário da Grande São Pedro (Vitória - ES): os comércios publicam novidades em um feed no estilo Instagram, os supermercados soltam as ofertas do dia, e os moradores encontram tudo em um mapa da região, pegam cupons e usam o mural do bairro.
+
+O visual e a navegação seguem o instaComex (tema escuro, barra flutuante com cinco abas, entrada como visitante, instalável na tela inicial do celular).
+
+> "Conecta São Pedro" é um nome provisório. Para trocar: `server/src/config.js` (`APP.name`), `web/index.html` (título), `web/vite.config.js` (nome do aplicativo instalado) e o logo em `web/public/`.
+
+## O que o aplicativo faz
+
+**Para o morador (grátis, sem precisar de conta para ver)**
+
+- **Feed** com as publicações dos comércios: curtir, comentar, salvar, compartilhar; abas Recentes, Em alta, Seguindo e Salvos.
+- **Ofertas do dia** dos mercados, com **comparador de preços** (busque "arroz" e veja do mais barato ao mais caro) e **lista de compras** que dá para mandar pelo WhatsApp.
+- **Mapa do comércio** com todos os pontos da região, filtros por bairro e categoria, "aberto agora", rota e botão de WhatsApp.
+- **Cupons de desconto**: o morador pega o cupom e mostra um código no balcão.
+- **Mural do bairro**: avisos, eventos, vagas, achados e perdidos e doações.
+- Avaliações com estrelas, seguir comércios, notificações e telefones úteis.
+
+**Para o comerciante**
+
+- Cadastro gratuito: o comércio já aparece no mapa e na busca.
+- **Plano mensal para publicar** quantas vezes quiser (regra central do aplicativo: sem plano ativo, o servidor recusa a publicação).
+- **Plano Supermercado**: envio das ofertas do dia em lote, presença no comparador e aviso aos seguidores.
+- **Anúncios pagos por veiculação** (3, 7, 15 ou 30 dias), sem exigir plano, com contagem de visualizações e cliques.
+- Cupons com baixa no balcão, estatísticas de visitas e cliques no WhatsApp, edição do perfil com pino no mapa.
+
+**Para quem administra**
+
+- Aprovar comércios indicados por moradores e pedidos de "este comércio é meu".
+- Fila de denúncias, suspensão de perfis e selo de verificado.
+- Receita, assinantes e pagamentos; **preços dos planos e dos anúncios editáveis pelo painel**.
+- Liberar plano manualmente (pagamento em dinheiro ou cortesia) e definir dias de teste grátis.
+
+## Como rodar
+
+Precisa do [Node.js](https://nodejs.org) 20 ou mais novo.
+
+```bash
+cd conecta-sao-pedro
+npm install
+npm run seed     # cria comércios, publicações e ofertas de exemplo (tudo fictício)
+npm run dev      # API em http://localhost:3333 e aplicativo em http://localhost:5173
+```
+
+Contas de exemplo (senha `conecta123` em todas):
+
+| Conta | O que mostra |
+|---|---|
+| `admin@example.com` | painel da administração |
+| `mercado@example.com` | Supermercado Maré Alta, com Plano Supermercado |
+| `padaria@example.com` | Padaria Pão da Ilha, com Plano Comércio |
+| `moda@example.com` | comércio sem plano (veja o bloqueio ao publicar) |
+| `morador@example.com` | moradora |
+
+Para apagar tudo e recriar os dados de exemplo: `npm run seed -- --reset`.
+
+## Planos e preços
+
+Os valores iniciais são um ponto de partida e mudam em **Administração > Preços**, sem mexer no código:
+
+| Item | Valor inicial |
+|---|---|
+| Plano Comércio | R$ 39,90 / mês |
+| Plano Supermercado | R$ 149,90 / mês |
+| Anúncio de 3 / 7 / 15 / 30 dias | R$ 14,90 / 29,90 / 49,90 / 89,90 |
+
+Cada pagamento libera 30 dias. Renovar o mesmo plano soma os dias ao período atual; trocar de plano recomeça a contagem. O aplicativo avisa o comerciante 5 dias antes do vencimento e no dia em que vence. O teste grátis para comércios novos vem desligado (0 dias).
+
+## Pagamentos (Mercado Pago e Pix)
+
+**Modo simulado (padrão).** Sem credenciais, nenhum valor é cobrado: a tela de pagamento mostra um QR Code de teste e o botão "Simular pagamento aprovado". Serve para desenvolver e demonstrar.
+
+**Mercado Pago de verdade.** Copie `server/.env.example` para `server/.env` e preencha:
+
+1. `MP_ACCESS_TOKEN`: em Mercado Pago Developers > Suas integrações > Credenciais. Comece pelas credenciais de teste.
+2. `PUBLIC_URL`: o endereço `https://` do aplicativo no ar.
+3. No painel do Mercado Pago, em Webhooks, cadastre `https://SEU-DOMINIO/api/webhooks/mercadopago` com o evento **Pagamentos** e copie a assinatura secreta para `MP_WEBHOOK_SECRET`.
+
+Com isso o comerciante paga por **Pix** (QR Code e copia e cola dentro do aplicativo, liberação automática) ou por **cartão/boleto** na página do Mercado Pago (Checkout Pro).
+
+Como a confirmação funciona:
+
+- O servidor nunca confia no aviso recebido: ele busca o pagamento na API do Mercado Pago, confere o valor e só então libera o plano ou o anúncio, uma única vez.
+- Se o webhook não chegar (por exemplo em `localhost`), a própria tela de pagamento consulta o status a cada 4 segundos.
+
+**O que ainda precisa ser validado por você:** a integração foi testada contra respostas imitadas da API (formato das chamadas, assinatura do webhook, valor divergente, erros), mas **não contra o Mercado Pago real**, porque isso exige as suas credenciais. Faça um pagamento de teste com usuários de teste antes de divulgar. Dois pontos a conferir nessa hora: a regra de assinatura do webhook foi implementada conforme o padrão conhecido da plataforma (a página de documentação consultada não trazia a fórmula); e a documentação atual do Pix já apresenta também a API de Orders (`/v1/orders`), enquanto este projeto usa a API de Payments (`/v1/payments`). Toda a integração está em um arquivo só, `server/src/payments/mercadopago.js`, para facilitar qualquer ajuste.
+
+## Colocar no ar
+
+```bash
+npm install
+npm run build                      # gera o aplicativo web em web/dist
+NODE_ENV=production npm start      # um processo só serve a API e o aplicativo
+```
+
+Em produção o servidor só sobe com `JWT_SECRET` definido (24+ caracteres) e com `MP_ACCESS_TOKEN` (ou `PAYMENT_PROVIDER=simulado`, apenas para demonstração). Defina também `ADMIN_EMAIL` e `ADMIN_PASSWORD` para criar a conta de administrador.
+
+O banco é um arquivo SQLite (`server/data/`) e as fotos ficam em `server/uploads/`: use um servidor com **disco persistente** (VPS, Render com disco, Railway com volume) e faça cópia dessas duas pastas. O endereço precisa ser `https://` para o aplicativo ser instalável e para o Mercado Pago aceitar o webhook.
+
+## Testes
+
+```bash
+npm test
+```
+
+São 20 testes de API com banco em memória: plano obrigatório para publicar, Pix simulado, renovação e vencimento, ofertas e comparador, anúncios, cupons, mural e denúncias, indicação e posse de comércio, upload de imagens e a integração com o Mercado Pago.
+
+## Estrutura
+
+```
+conecta-sao-pedro/
+├── server/                  API (Node + Express + SQLite)
+│   ├── src/config.js        bairros, categorias, planos e limites
+│   ├── src/db.js            tabelas do banco
+│   ├── src/payments/        Mercado Pago, modo simulado e a liberação do que foi pago
+│   ├── src/routes/          uma rota por assunto (feed, ofertas, anúncios, cupons...)
+│   ├── src/seed.js          dados de exemplo
+│   └── test/                testes da API
+└── web/                     aplicativo (React + Vite, PWA)
+    ├── src/pages/           telas (início, feed, ofertas, mapa, mural, painel, admin)
+    ├── src/components/      cartões, mapa, pagamento, formulários
+    ├── src/lib/             chamadas à API, sessão e formatação
+    └── src/styles/          tema e layout
+```
+
+## O que ficou de fora desta versão
+
+- **Recuperar senha por e-mail** (precisa de um serviço de envio de e-mails).
+- **Cobrança recorrente automática** no cartão ou Pix Automático: hoje a renovação é manual, com aviso.
+- **Notificações push** no celular: por enquanto os avisos aparecem dentro do aplicativo.
+- **Termos de uso e política de privacidade** (LGPD), necessários antes de abrir ao público.
+- **Loja de aplicativos**: o aplicativo é instalável pelo navegador (PWA); publicar na Play Store ou App Store é um passo à parte.
+- **Mapa em grande escala**: os mapas vêm do OpenStreetMap, gratuito para uso moderado. Se o uso crescer, vale contratar um provedor de mapas.

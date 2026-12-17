@@ -17,6 +17,8 @@ function pickProvider(){
 export const config = {
     isProduction,
     port: Number(process.env.PORT || 3333),
+    // Quantos proxies existem na frente do servidor (Nginx, Render, Railway...). É o que dá o IP real ao limitador.
+    trustProxy: process.env.TRUST_PROXY !== undefined ? Number(process.env.TRUST_PROXY) || false : (isProduction ? 1 : false),
     jwtSecret: process.env.JWT_SECRET || devSecret,
     dbPath: process.env.DB_PATH || path.join(root, 'data', 'conecta.db'),
     uploadsDir: process.env.UPLOADS_DIR || path.join(root, 'uploads'),
@@ -170,5 +172,6 @@ export const LIMITS = {
     offersPerBatch: 60,
     offerMaxDays: 7,
     noticeDays: 30,
-    pixMinutes: 30
+    // O Mercado Pago aceita expiração do Pix a partir de 30 minutos; 60 dá folga para diferença de relógio.
+    pixMinutes: 60
 };

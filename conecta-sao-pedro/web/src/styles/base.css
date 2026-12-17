@@ -178,6 +178,10 @@ hr {
     flex-wrap: wrap;
 }
 
+.row--wrap > .row__grow {
+    flex: 1 1 190px;
+}
+
 .row__grow {
     flex: 1;
 }
@@ -391,8 +395,9 @@ hr {
 }
 
 .tabs {
+    position: relative;
     display: flex;
-    gap: 22px;
+    gap: 18px;
     overflow-x: auto;
     scrollbar-width: none;
     border-bottom: 1px solid var(--line);
@@ -785,6 +790,17 @@ select.input option {
     gap: 4px;
     font-size: 0.9rem;
     white-space: nowrap;
+}
+
+.table-list__value > span:first-child {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2px;
+    color: var(--muted);
+}
+
+.table-list__value > span:first-child strong {
+    color: var(--text);
 }
 
 .table-list__value s {

@@ -126,8 +126,24 @@ export function Chips({ options, value, onChange, allLabel = 'Todos', label }){
 }
 
 export function Tabs({ options, value, onChange, label }){
+    const list = useRef(null);
+    // Em telas estreitas as abas rolam para o lado: a aba ativa precisa ficar à vista.
+    useEffect(() => {
+        const strip = list.current;
+        const active = strip && strip.querySelector('.tab--on');
+        if(!active){
+            return;
+        }
+        const start = active.offsetLeft;
+        const end = start + active.offsetWidth;
+        if(start < strip.scrollLeft){
+            strip.scrollLeft = start;
+        }else if(end > strip.scrollLeft + strip.clientWidth){
+            strip.scrollLeft = end - strip.clientWidth;
+        }
+    }, [value]);
     return (
-        <div className="tabs" role="tablist" aria-label={label}>
+        <div className="tabs" role="tablist" aria-label={label} ref={list}>
             {options.map((option) => (
                 <button
                     key={option.id}

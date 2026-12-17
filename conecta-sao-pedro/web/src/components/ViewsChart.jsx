@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { dateBR, plural } from '../lib/format';
 
-const WIDTH = 640;
 const HEIGHT = 220;
 const PAD = { top: 22, right: 8, bottom: 26, left: 36 };
 
@@ -33,7 +32,23 @@ function shortDay(day){
 // Cada coluna mostra os números ao passar o dedo/mouse ou ao receber foco, e a tabela abaixo traz tudo.
 export function ViewsChart({ series }){
     const [active, setActive] = useState(null);
-    const innerWidth = WIDTH - PAD.left - PAD.right;
+    const [width, setWidth] = useState(640);
+    const plot = useRef(null);
+
+    // O gráfico é desenhado na largura real do cartão (sem esticar), para os textos não encolherem no celular.
+    useEffect(() => {
+        const element = plot.current;
+        if(!element || typeof ResizeObserver === 'undefined'){
+            return undefined;
+        }
+        const observer = new ResizeObserver(([entry]) => {
+            setWidth(Math.max(240, Math.round(entry.contentRect.width)));
+        });
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, []);
+
+    const innerWidth = width - PAD.left - PAD.right;
     const innerHeight = HEIGHT - PAD.top - PAD.bottom;
     const max = Math.max(1, ...series.map((item) => item.view));
     const ticks = axisTicks(max);
@@ -53,11 +68,11 @@ export function ViewsChart({ series }){
                 <strong>Visitas ao perfil por dia</strong>
                 <span className="muted">Últimos {series.length} dias · {plural(total, 'visita', 'visitas')} no total</span>
             </figcaption>
-            <div className="chart__plot">
-                <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`Gráfico de colunas: visitas ao perfil por dia nos últimos ${series.length} dias. Total de ${total}.`}>
+            <div className="chart__plot" ref={plot}>
+                <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label={`Gráfico de colunas: visitas ao perfil por dia nos últimos ${series.length} dias. Total de ${total}.`}>
                     {ticks.map((tick) => (
                         <g key={tick}>
-                            <line className="chart__grid" x1={PAD.left} x2={WIDTH - PAD.right} y1={baseline - scale(tick)} y2={baseline - scale(tick)} />
+                            <line className="chart__grid" x1={PAD.left} x2={width - PAD.right} y1={baseline - scale(tick)} y2={baseline - scale(tick)} />
                             <text className="chart__tick" x={PAD.left - 8} y={baseline - scale(tick) + 4} textAnchor="end">{tick}</text>
                         </g>
                     ))}
@@ -94,7 +109,7 @@ export function ViewsChart({ series }){
                     ))}
                 </svg>
                 {current && (
-                    <div className="chart__tip" style={{ left: `${((PAD.left + (active + 0.5) * slot) / WIDTH) * 100}%` }} aria-hidden="true">
+                    <div className="chart__tip" style={{ left: `clamp(84px, ${((PAD.left + (active + 0.5) * slot) / width) * 100}%, calc(100% - 84px))` }} aria-hidden="true">
                         <strong>{plural(current.view, 'visita', 'visitas')}</strong>
                         <span>{dateBR(current.day)}</span>
                         <span>{plural(current.whatsapp, 'clique no WhatsApp', 'cliques no WhatsApp')}</span>

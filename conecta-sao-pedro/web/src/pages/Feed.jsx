@@ -138,8 +138,8 @@ export function Feed(){
 
             <div className="feed-bar">
                 <Tabs options={TABS} value={tab} onChange={(value) => update('aba', value === 'recentes' ? '' : value)} label="Ordem do feed" />
-                <button className="link" onClick={() => setVersion((value) => value + 1)}>
-                    <ArrowsClockwise size={16} aria-hidden="true" /> Atualizar
+                <button className="icon-btn" onClick={() => setVersion((value) => value + 1)} aria-label="Atualizar feed">
+                    <ArrowsClockwise size={20} />
                 </button>
             </div>
 

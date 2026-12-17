@@ -3,6 +3,7 @@ import path from 'node:path';
 import express from 'express';
 import helmet from 'helmet';
 import multer from 'multer';
+import { rateLimit } from 'express-rate-limit';
 import { config } from './config.js';
 import { loadUser } from './auth.js';
 import { HttpError } from './util.js';
@@ -21,8 +22,7 @@ import { router as uploadsRouter } from './routes/uploads.js';
 export function createApp(){
     const app = express();
 
-    // Em produção o app fica atrás de um proxy (Nginx, Render, Railway...): confiar nele dá o IP real ao limitador.
-    app.set('trust proxy', 1);
+    app.set('trust proxy', config.trustProxy);
     app.disable('x-powered-by');
 
     app.use(helmet({
@@ -44,6 +44,16 @@ export function createApp(){
         }
     }));
     app.use(express.json({ limit: '300kb' }));
+
+    // Freio geral contra enxurrada de curtidas, comentários e cadastros vindos do mesmo endereço.
+    app.use('/api', rateLimit({
+        windowMs: 5 * 60 * 1000,
+        limit: 300,
+        standardHeaders: true,
+        legacyHeaders: false,
+        skip: (req) => req.method === 'GET' || req.path.startsWith('/webhooks/') || process.env.NODE_ENV === 'test',
+        message: { error: 'Muitas ações em pouco tempo. Aguarde alguns minutos.' }
+    }));
 
     app.use('/api', loadUser);
     app.use('/api', hubRouter);

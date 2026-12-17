@@ -158,8 +158,8 @@ export function BusinessForm({ initial, suggestion = false, submitLabel, onSubmi
                     <p className="field__hint">Toque no mapa para marcar a porta do comércio. Dá para arrastar o pino.</p>
                     <MapPicker value={{ lat: form.lat, lng: form.lng }} center={center} onChange={({ lat, lng }) => setForm((current) => ({ ...current, lat, lng }))} />
                     <p className="field__hint" role="status">
-                        {form.lat !== null ? 'Local marcado.' : 'Ainda sem local: o comércio aparece na lista, mas não no mapa.'}
-                        {form.lat !== null && <button type="button" className="link" onClick={() => setForm((current) => ({ ...current, lat: null, lng: null }))}> Remover marcação</button>}
+                        {form.lat !== null ? 'Local marcado. ' : 'Ainda sem local: o comércio aparece na lista, mas não no mapa.'}
+                        {form.lat !== null && <button type="button" className="link" onClick={() => setForm((current) => ({ ...current, lat: null, lng: null }))}>Remover marcação</button>}
                     </p>
                 </div>
             </section>

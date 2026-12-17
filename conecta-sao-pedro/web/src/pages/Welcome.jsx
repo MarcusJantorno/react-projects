@@ -50,6 +50,8 @@ export function Welcome(){
         return <Navigate to="/" replace />;
     }
 
+    const [first, ...rest] = meta.app.name.split(' ');
+
     function enter(path){
         localStorage.setItem('csp_welcomed', '1');
         navigate(path);
@@ -69,7 +71,7 @@ export function Welcome(){
             <section className="welcome__panel">
                 <div className="brand brand--big">
                     <img src="/favicon.svg" alt="" width="56" height="56" />
-                    <span>Conecta <b>São Pedro</b></span>
+                    <span>{first} <b>{rest.join(' ')}</b></span>
                 </div>
                 <p className="eyebrow">Informação que aproxima</p>
                 <h1>Seu bairro. <em>Aqui.</em></h1>

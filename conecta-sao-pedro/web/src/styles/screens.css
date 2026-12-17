@@ -698,15 +698,15 @@
 
 .map {
     width: 100%;
-    height: min(62vh, 520px);
-    min-height: 340px;
+    /* Altura sempre em pixels inteiros (a segunda linha vale nos navegadores que sabem arredondar). */
+    height: 420px;
+    height: round(clamp(320px, 52vh, 520px), 1px);
     background: var(--surface);
     z-index: 0;
 }
 
 .map--picker {
     height: 300px;
-    min-height: 0;
     border: 1px solid var(--line-strong);
     border-radius: var(--radius-sm);
     overflow: hidden;
@@ -714,13 +714,15 @@
 }
 
 /* Os mapas do OpenStreetMap são claros: este filtro escurece para combinar com o tema. */
-.leaflet-tile-pane {
+.leaflet-container .leaflet-tile-pane {
     filter: invert(1) hue-rotate(170deg) brightness(0.92) contrast(0.9) saturate(0.55);
 }
 
-.leaflet-container {
+/* O fundo fica num tom próximo ao do mapa escurecido: assim as emendas entre os quadros não aparecem
+   (o cinza claro padrão da biblioteca deixava linhas visíveis em telas de alta densidade). */
+.map.leaflet-container {
     font-family: inherit;
-    background: #0b2227;
+    background: #1b1d1c;
 }
 
 .leaflet-control-attribution {
@@ -1431,7 +1433,7 @@
 }
 
 .hours-editor__times .input {
-    width: 116px;
+    width: 132px;
     min-height: 42px;
     padding: 6px 10px;
 }

@@ -120,10 +120,9 @@ export function PaymentModal({ title, amountCents, charge, onClose, onPaid }){
                 )}
 
                 {payment && simulated && payment.status === 'pending' && (
-                    <div className="notice notice--warn">
-                        <strong>Modo de teste</strong>
-                        <span>Nenhum valor é cobrado. Este QR Code não é um Pix de verdade.</span>
-                    </div>
+                    <p className="notice notice--warn">
+                        <span><strong>Modo de teste.</strong> Nenhum valor é cobrado e este QR Code não é um Pix de verdade.</span>
+                    </p>
                 )}
 
                 {payment && payment.status === 'pending' && payment.method === 'pix' && (
