@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Flag, Megaphone, Plus, Trash } from '@phosphor-icons/react';
+import { useSearchParams } from 'react-router-dom';
+import { Flag, Megaphone, Plus, PushPin, Trash } from '@phosphor-icons/react';
 import { api } from '../lib/api';
 import { useApp, useLoad, useLoginGuard } from '../lib/app';
 import { timeAgo } from '../lib/format';
@@ -69,9 +70,10 @@ function NoticeForm({ onClose, onCreated }){
 }
 
 export function Mural(){
-    const { meta, toast } = useApp();
+    const { meta, user, toast } = useApp();
     const guard = useLoginGuard();
-    const [category, setCategory] = useState('');
+    const [params] = useSearchParams();
+    const [category, setCategory] = useState(meta.notice_categories.some((item) => item.id === params.get('categoria')) ? params.get('categoria') : '');
     const [creating, setCreating] = useState(false);
     const [reporting, setReporting] = useState(null);
     const notices = useLoad(() => api(`/notices${category ? `?category=${category}` : ''}`), [category]);
@@ -84,6 +86,17 @@ export function Mural(){
         try{
             await api(`/notices/${notice.id}`, { method: 'DELETE' });
             toast('Aviso apagado.');
+            notices.reload();
+        }catch(error){
+            toast(error.message, 'error');
+        }
+    }
+
+    // Só a administração fixa (ou solta) um aviso oficial no topo do mural.
+    async function togglePin(notice){
+        try{
+            await api(`/admin/notices/${notice.id}`, { method: 'PATCH', body: { pinned: !notice.pinned } });
+            toast(notice.pinned ? 'Aviso desafixado.' : 'Aviso fixado no topo como oficial.');
             notices.reload();
         }catch(error){
             toast(error.message, 'error');
@@ -106,9 +119,12 @@ export function Mural(){
                 <Empty icon={Megaphone} title="Nenhum aviso por aqui">Seja a primeira pessoa a publicar para os vizinhos.</Empty>
             )}
             {notices.data && notices.data.notices.map((notice) => (
-                <article className="notice-card card" key={notice.id}>
+                <article className={`notice-card card${notice.pinned ? ' is-pinned' : ''}`} key={notice.id}>
                     <header>
-                        <span className="tag tag--accent">{names[notice.category]}</span>
+                        <span className="row">
+                            {notice.pinned && <span className="tag tag--warn"><PushPin size={13} weight="fill" aria-hidden="true" /> Oficial</span>}
+                            <span className="tag tag--accent">{names[notice.category]}</span>
+                        </span>
                         <small className="muted">{notice.bairro ? `${notice.bairro} · ` : ''}{timeAgo(notice.created_at)}</small>
                     </header>
                     <h2>{notice.title}</h2>
@@ -120,6 +136,11 @@ export function Mural(){
                             <Logo src={notice.user_avatar} name={notice.user_name} size={28} round />
                             {notice.user_name}
                         </span>
+                        {user && user.role === 'admin' && (
+                            <button className="icon-btn icon-btn--sm" onClick={() => togglePin(notice)} aria-label={notice.pinned ? 'Desafixar aviso' : 'Fixar aviso como oficial'} aria-pressed={notice.pinned}>
+                                <PushPin size={18} weight={notice.pinned ? 'fill' : 'regular'} />
+                            </button>
+                        )}
                         {notice.can_delete ? (
                             <button className="icon-btn icon-btn--sm" onClick={() => remove(notice)} aria-label="Apagar aviso"><Trash size={18} /></button>
                         ) : (

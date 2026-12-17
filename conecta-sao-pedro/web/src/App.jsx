@@ -12,6 +12,7 @@ import { Hub } from './pages/Hub';
 import { Mural } from './pages/Mural';
 import { Offers } from './pages/Offers';
 import { Plans } from './pages/Plans';
+import { Search } from './pages/Search';
 import { Welcome } from './pages/Welcome';
 
 // Telas mais pesadas (mapa, painel, administração) só são baixadas quando alguém abre.
@@ -63,6 +64,7 @@ export function App(){
                         <Route path="c/:slug" element={<Business />} />
                         <Route path="cupons" element={<Coupons />} />
                         <Route path="planos" element={<Plans />} />
+                        <Route path="buscar" element={<Search />} />
                         <Route path="notificacoes" element={<Private><Notifications /></Private>} />
                         <Route path="conta" element={<Private><Account /></Private>} />
                         <Route path="comercio/novo" element={<Private>{later(<BusinessNew />)}</Private>} />

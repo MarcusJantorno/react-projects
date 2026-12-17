@@ -1,11 +1,12 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowsClockwise, BookmarkSimple, Newspaper, Tag, Users } from '@phosphor-icons/react';
+import { ArrowsClockwise, BookmarkSimple, Newspaper, Users } from '@phosphor-icons/react';
 import { api } from '../lib/api';
 import { useApp, useLoad } from '../lib/app';
 import { AdCard } from '../components/cards';
 import { PostCard } from '../components/PostCard';
-import { Chips, Empty, ErrorBox, Loading, Logo, PageHead, Tabs } from '../components/ui';
+import { StoriesRow } from '../components/Stories';
+import { Chips, Empty, ErrorBox, Loading, PageHead, Tabs } from '../components/ui';
 
 const TABS = [
     { id: 'recentes', name: 'Recentes' },
@@ -116,25 +117,7 @@ export function Feed(){
         <div className="stack stack--lg">
             <PageHead eyebrow="Comércio. Pessoas. Novidades." title="Seu feed." subtitle="O que o comércio da região está publicando." />
 
-            {highlights.length > 0 && (
-                <section className="highlights card" aria-label="Destaques">
-                    <div className="highlights__head">
-                        <strong>De perto</strong>
-                        <span className="muted">Quem publicou nas últimas 48 h</span>
-                    </div>
-                    <div className="hscroll hscroll--tight">
-                        {highlights.map((business) => (
-                            <Link key={business.id} to={`/c/${business.slug}`} className="highlight">
-                                <span className="highlight__ring">
-                                    <Logo src={business.logo_url} name={business.name} size={58} round />
-                                    {business.has_offers && <span className="highlight__badge" aria-label="Com ofertas hoje"><Tag size={12} weight="fill" /></span>}
-                                </span>
-                                <small>{business.name}</small>
-                            </Link>
-                        ))}
-                    </div>
-                </section>
-            )}
+            <StoriesRow recent={highlights} />
 
             <div className="feed-bar">
                 <Tabs options={TABS} value={tab} onChange={(value) => update('aba', value === 'recentes' ? '' : value)} label="Ordem do feed" />

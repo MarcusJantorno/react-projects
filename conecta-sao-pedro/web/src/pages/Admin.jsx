@@ -1,19 +1,95 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { SealCheck } from '@phosphor-icons/react';
-import { api } from '../lib/api';
+import { DownloadSimple, SealCheck, WhatsappLogo } from '@phosphor-icons/react';
+import { api, download } from '../lib/api';
 import { useApp, useLoad } from '../lib/app';
-import { dateBR, dateTimeBR, money, parseMoney } from '../lib/format';
+import { dateBR, dateTimeBR, money, parseMoney, plural, whatsappLink } from '../lib/format';
+import { BarChart } from '../components/ViewsChart';
 import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs } from '../components/ui';
 
 const TABS = [
     { id: 'overview', name: 'Resumo' },
     { id: 'businesses', name: 'Comércios' },
+    { id: 'subscriptions', name: 'Assinaturas' },
+    { id: 'users', name: 'Usuários' },
+    { id: 'ads', name: 'Anúncios' },
+    { id: 'broadcast', name: 'Comunicados' },
     { id: 'claims', name: 'Pedidos de posse' },
     { id: 'reports', name: 'Denúncias' },
     { id: 'payments', name: 'Pagamentos' },
     { id: 'settings', name: 'Preços' }
 ];
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+const AD_STATES = {
+    awaiting_payment: { label: 'Aguardando pagamento', tone: 'warn' },
+    active: { label: 'No ar', tone: 'ok' },
+    ended: { label: 'Encerrado', tone: 'muted' },
+    suspended: { label: 'Suspenso', tone: 'danger' }
+};
+
+// Botão que baixa uma planilha (CSV) da administração.
+function ExportButton({ kind, label }){
+    const { toast } = useApp();
+    const [busy, setBusy] = useState(false);
+    async function run(){
+        setBusy(true);
+        try{
+            await download(`/admin/export/${kind}`, `${kind}.csv`);
+        }catch(error){
+            toast(error.message, 'error');
+        }
+        setBusy(false);
+    }
+    return (
+        <button className="btn btn--ghost btn--sm" onClick={run} disabled={busy}>
+            <DownloadSimple size={18} aria-hidden="true" /> {label}
+        </button>
+    );
+}
+
+// Gráficos do resumo: receita por mês e cadastros novos por dia.
+function Charts(){
+    const charts = useLoad(() => api('/admin/charts'), []);
+    if(!charts.data){
+        return null;
+    }
+    const { revenue, signups } = charts.data;
+    const monthLabel = (month) => `${MONTHS[Number(month.slice(5, 7)) - 1]}/${month.slice(2, 4)}`;
+    const totalRevenue = revenue.reduce((sum, item) => sum + item.cents, 0);
+    const totalSignups = signups.reduce((sum, item) => sum + item.users, 0);
+    return (
+        <>
+            <BarChart
+                title="Receita por mês"
+                subtitle={`Últimos 6 meses · ${money(totalRevenue)} no total`}
+                items={revenue.map((item) => ({
+                    key: item.month,
+                    label: monthLabel(item.month),
+                    value: item.cents / 100,
+                    tip: [money(item.cents), monthLabel(item.month)],
+                    aria: `${monthLabel(item.month)}: ${money(item.cents)}`
+                }))}
+                formatTick={(value) => `R$ ${value.toLocaleString('pt-BR')}`}
+                formatValue={(value) => money(Math.round(value * 100))}
+                tableHead={['Mês', 'Receita']}
+                tableRows={[...revenue].reverse().map((item) => [monthLabel(item.month), money(item.cents)])}
+            />
+            <BarChart
+                title="Novos cadastros por dia"
+                subtitle={`Últimos 14 dias · ${plural(totalSignups, 'conta nova', 'contas novas')}`}
+                items={signups.map((item) => ({
+                    key: item.day,
+                    label: dateBR(item.day).slice(0, 5),
+                    value: item.users,
+                    tip: [plural(item.users, 'conta nova', 'contas novas'), dateBR(item.day), plural(item.businesses, 'comércio novo', 'comércios novos')],
+                    aria: `${dateBR(item.day)}: ${plural(item.users, 'conta nova', 'contas novas')}`
+                }))}
+                tableHead={['Dia', 'Contas', 'Comércios']}
+                tableRows={[...signups].reverse().map((item) => [dateBR(item.day), item.users, item.businesses])}
+            />
+        </>
+    );
+}
 const BUSINESS_STATUS = { active: { label: 'Ativo', tone: 'ok' }, pending: { label: 'Aguardando', tone: 'warn' }, suspended: { label: 'Suspenso', tone: 'danger' } };
 const PAYMENT_STATUS = { pending: 'Aguardando', approved: 'Pago', rejected: 'Recusado', cancelled: 'Cancelado', expired: 'Expirado', refunded: 'Devolvido' };
 const TARGET_NAMES = { post: 'Publicação', comment: 'Comentário', notice: 'Aviso do mural', business: 'Comércio' };
@@ -41,14 +117,238 @@ function Overview(){
         ['Pedidos de posse', overview.pending_claims]
     ];
     return (
-        <ul className="stat-grid">
-            {cards.map(([label, value]) => (
-                <li className="stat card" key={label}>
-                    <strong>{typeof value === 'number' ? value.toLocaleString('pt-BR') : value}</strong>
-                    <span>{label}</span>
-                </li>
+        <div className="stack stack--lg">
+            <ul className="stat-grid">
+                {cards.map(([label, value]) => (
+                    <li className="stat card" key={label}>
+                        <strong>{typeof value === 'number' ? value.toLocaleString('pt-BR') : value}</strong>
+                        <span>{label}</span>
+                    </li>
+                ))}
+            </ul>
+            <Charts />
+            <section className="card stack form-card">
+                <h2>Planilhas</h2>
+                <p className="muted">Arquivos que abrem no Excel e no Google Planilhas.</p>
+                <div className="row row--wrap">
+                    <ExportButton kind="businesses" label="Comércios" />
+                    <ExportButton kind="payments" label="Pagamentos" />
+                    <ExportButton kind="users" label="Usuários" />
+                </div>
+            </section>
+        </div>
+    );
+}
+
+// Assinaturas: quem está para vencer e quem venceu, com atalho para chamar no WhatsApp.
+function Subscriptions(){
+    const { meta } = useApp();
+    const [state, setState] = useState('expiring');
+    const list = useLoad(() => api(`/admin/subscriptions?state=${state}`), [state]);
+    const labels = { expiring: 'Vencem em até 7 dias', expired: 'Vencidas', active: 'Em dia' };
+    return (
+        <div className="stack">
+            <div className="chips" role="group" aria-label="Situação da assinatura">
+                {Object.entries(labels).map(([id, label]) => (
+                    <button key={id} className={`chip${state === id ? ' chip--on' : ''}`} aria-pressed={state === id} onClick={() => setState(id)}>{label}</button>
+                ))}
+            </div>
+            {list.loading && <Loading />}
+            {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
+            {list.data && list.data.subscriptions.length === 0 && <Empty title="Nenhuma assinatura nesta situação" />}
+            {list.data && list.data.subscriptions.map((item) => {
+                const message = item.state === 'expired'
+                    ? `Olá! Aqui é do ${meta.app.name}. O plano de ${item.business_name} venceu. Quer renovar para voltar a publicar?`
+                    : `Olá! Aqui é do ${meta.app.name}. O plano de ${item.business_name} vence em ${dateBR(item.current_period_end)}. Quer renovar?`;
+                return (
+                    <article className="ad-row card" key={item.business_id}>
+                        <header>
+                            <strong><Link to={`/c/${item.business_slug}`}>{item.business_name}</Link></strong>
+                            <span className={`tag tag--${item.state === 'expired' ? 'danger' : item.state === 'expiring' ? 'warn' : 'ok'}`}>
+                                {item.state === 'expired' ? 'Vencida' : `${item.days_left} ${item.days_left === 1 ? 'dia' : 'dias'}`}
+                            </span>
+                        </header>
+                        <p className="muted">{item.plan_name}{item.is_trial ? ' (teste grátis)' : ''} · até {dateBR(item.current_period_end)}</p>
+                        <p className="muted">{item.owner_name ? `${item.owner_name} (${item.owner_email})` : 'Sem responsável'}</p>
+                        {item.whatsapp && item.state !== 'active' && (
+                            <a className="btn btn--soft btn--sm" href={whatsappLink(item.whatsapp, message)} target="_blank" rel="noreferrer">
+                                <WhatsappLogo size={18} aria-hidden="true" /> Chamar no WhatsApp
+                            </a>
+                        )}
+                    </article>
+                );
+            })}
+        </div>
+    );
+}
+
+// Usuários: bloquear, tornar administrador e gerar senha provisória.
+function Users(){
+    const { toast, user: me } = useApp();
+    const [text, setText] = useState('');
+    const [search, setSearch] = useState('');
+    const [temporary, setTemporary] = useState(null);
+    const list = useLoad(() => api(`/admin/users?q=${encodeURIComponent(search)}`), [search]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => setSearch(text.trim()), 350);
+        return () => clearTimeout(timer);
+    }, [text]);
+
+    async function patch(user, body, message){
+        try{
+            await api(`/admin/users/${user.id}`, { method: 'PATCH', body });
+            toast(message);
+            list.reload();
+        }catch(error){
+            toast(error.message, 'error');
+        }
+    }
+
+    async function reset(user){
+        if(!window.confirm(`Gerar uma senha provisória para ${user.name}? A senha atual deixa de funcionar.`)){
+            return;
+        }
+        try{
+            const data = await api(`/admin/users/${user.id}/reset-password`, { method: 'POST' });
+            setTemporary({ name: user.name, password: data.password });
+        }catch(error){
+            toast(error.message, 'error');
+        }
+    }
+
+    return (
+        <div className="stack">
+            <input className="input" type="search" value={text} onChange={(event) => setText(event.target.value)} placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuário" />
+            {list.loading && <Loading />}
+            {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
+            {list.data && list.data.users.length === 0 && <Empty title="Nenhum usuário encontrado" />}
+            {list.data && list.data.users.map((user) => (
+                <article className="ad-row card" key={user.id}>
+                    <header>
+                        <strong>{user.name}</strong>
+                        <span className="row">
+                            {user.role === 'admin' && <span className="tag tag--accent">Administrador</span>}
+                            {user.blocked && <span className="tag tag--danger">Bloqueado</span>}
+                        </span>
+                    </header>
+                    <p className="muted">{user.email} · {user.bairro || 'bairro não informado'} · desde {dateBR(user.created_at)}{user.businesses ? ` · ${plural(user.businesses, 'comércio', 'comércios')}` : ''}</p>
+                    {user.id === me.id ? <p className="muted">Esta é a sua conta.</p> : (
+                        <div className="row row--wrap">
+                            <button className="btn btn--ghost btn--sm" onClick={() => reset(user)}>Gerar senha provisória</button>
+                            <button className="btn btn--ghost btn--sm" onClick={() => patch(user, { blocked: !user.blocked }, user.blocked ? 'Conta desbloqueada.' : 'Conta bloqueada.')}>
+                                {user.blocked ? 'Desbloquear' : 'Bloquear'}
+                            </button>
+                            <button className="btn btn--ghost btn--sm" onClick={() => window.confirm(user.role === 'admin' ? `Tirar o acesso de administrador de ${user.name}?` : `Dar acesso de administrador a ${user.name}?`) && patch(user, { role: user.role === 'admin' ? 'user' : 'admin' }, 'Perfil atualizado.')}>
+                                {user.role === 'admin' ? 'Tirar administrador' : 'Tornar administrador'}
+                            </button>
+                        </div>
+                    )}
+                </article>
             ))}
-        </ul>
+            {temporary && (
+                <Modal title="Senha provisória" onClose={() => setTemporary(null)}>
+                    <div className="stack">
+                        <p>Passe esta senha para <strong>{temporary.name}</strong>. Ela aparece só agora.</p>
+                        <p className="input input--code">{temporary.password}</p>
+                        <p className="muted">Peça para a pessoa trocar a senha em Minha conta depois de entrar.</p>
+                        <button className="btn btn--block" onClick={() => setTemporary(null)}>Já anotei</button>
+                    </div>
+                </Modal>
+            )}
+        </div>
+    );
+}
+
+// Anúncios de todos os comércios, com a opção de tirar do ar.
+function Ads(){
+    const { toast } = useApp();
+    const list = useLoad(() => api('/admin/ads'), []);
+
+    async function setStatus(ad, status){
+        try{
+            await api(`/admin/ads/${ad.id}`, { method: 'PATCH', body: { status } });
+            toast(status === 'suspended' ? 'Anúncio suspenso.' : 'Anúncio reativado.');
+            list.reload();
+        }catch(error){
+            toast(error.message, 'error');
+        }
+    }
+
+    if(list.loading){
+        return <Loading />;
+    }
+    if(list.error){
+        return <ErrorBox message={list.error} onRetry={list.reload} />;
+    }
+    if(list.data.ads.length === 0){
+        return <Empty title="Nenhum anúncio criado ainda" />;
+    }
+    return (
+        <div className="stack">
+            {list.data.ads.map((ad) => {
+                const state = AD_STATES[ad.state] || AD_STATES.ended;
+                return (
+                    <article className="ad-row card" key={ad.id}>
+                        <header>
+                            <strong>{ad.title}</strong>
+                            <span className={`tag tag--${state.tone}`}>{state.label}</span>
+                        </header>
+                        <p className="muted"><Link to={`/c/${ad.business_slug}`}>{ad.business_name}</Link> · {ad.days} dias{ad.ends_at ? ` · até ${dateBR(ad.ends_at)}` : ''}</p>
+                        {ad.text && <p>{ad.text}</p>}
+                        <p className="muted">{ad.impressions.toLocaleString('pt-BR')} visualizações · {ad.clicks.toLocaleString('pt-BR')} cliques</p>
+                        {ad.state === 'active' && <button className="btn btn--ghost btn--sm" onClick={() => window.confirm('Tirar este anúncio do ar?') && setStatus(ad, 'suspended')}>Suspender</button>}
+                        {ad.state === 'suspended' && <button className="btn btn--soft btn--sm" onClick={() => setStatus(ad, 'active')}>Reativar</button>}
+                    </article>
+                );
+            })}
+        </div>
+    );
+}
+
+// Comunicados: uma notificação para todos, só comerciantes ou só assinantes.
+function Broadcast(){
+    const { toast } = useApp();
+    const [form, setForm] = useState({ audience: 'all', title: '', body: '', link: '' });
+    const [busy, setBusy] = useState(false);
+    const audiences = { all: 'Todas as contas', merchants: 'Só comerciantes', subscribers: 'Só assinantes com plano em dia' };
+
+    async function submit(event){
+        event.preventDefault();
+        if(!window.confirm(`Enviar este comunicado para: ${audiences[form.audience].toLowerCase()}?`)){
+            return;
+        }
+        setBusy(true);
+        try{
+            const data = await api('/admin/broadcast', { method: 'POST', body: form });
+            toast(`Comunicado enviado para ${plural(data.sent, 'conta', 'contas')}.`);
+            setForm({ audience: form.audience, title: '', body: '', link: '' });
+        }catch(error){
+            toast(error.message, 'error');
+        }
+        setBusy(false);
+    }
+
+    return (
+        <form className="card stack form-card" onSubmit={submit}>
+            <h2>Novo comunicado</h2>
+            <p className="muted">Chega como notificação dentro do aplicativo (o sino no topo). Para um aviso que fique à vista de todos, publique no mural e fixe como oficial.</p>
+            <Field label="Quem recebe">
+                <select className="input" value={form.audience} onChange={(event) => setForm((current) => ({ ...current, audience: event.target.value }))}>
+                    {Object.entries(audiences).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+                </select>
+            </Field>
+            <Field label="Título">
+                <input className="input" value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} required minLength={3} maxLength={80} placeholder="Ex.: Novidade: stories de 24 horas" />
+            </Field>
+            <Field label="Mensagem (opcional)">
+                <textarea className="input" rows={3} value={form.body} onChange={(event) => setForm((current) => ({ ...current, body: event.target.value }))} maxLength={300} />
+            </Field>
+            <Field label="Abrir ao tocar (opcional)" hint="Uma tela do aplicativo, por exemplo /ofertas ou /planos.">
+                <input className="input" value={form.link} onChange={(event) => setForm((current) => ({ ...current, link: event.target.value }))} maxLength={120} placeholder="/planos" />
+            </Field>
+            <button className="btn btn--block" disabled={busy}>{busy ? 'Enviando...' : 'Enviar comunicado'}</button>
+        </form>
     );
 }
 
@@ -377,6 +677,10 @@ export default function Admin(){
             <Tabs options={TABS} value={tab} onChange={setTab} label="Seções da administração" />
             {tab === 'overview' && <Overview />}
             {tab === 'businesses' && <Businesses />}
+            {tab === 'subscriptions' && <Subscriptions />}
+            {tab === 'users' && <Users />}
+            {tab === 'ads' && <Ads />}
+            {tab === 'broadcast' && <Broadcast />}
             {tab === 'claims' && <Claims />}
             {tab === 'reports' && <Reports />}
             {tab === 'payments' && <Payments />}

@@ -1632,3 +1632,381 @@
 .pay__done strong {
     font-size: 1.2rem;
 }
+
+/* ---- stories (tela cheia) ---- */
+
+button.highlight {
+    font: inherit;
+    color: inherit;
+}
+
+.highlight.is-seen .highlight__ring, .highlight--plain .highlight__ring {
+    border-color: var(--line-strong);
+}
+
+.story {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: grid;
+    place-items: center;
+    background: rgba(5, 12, 28, 0.95);
+    outline: none;
+}
+
+.story__frame {
+    position: relative;
+    width: min(100vw, calc(100dvh * 9 / 16));
+    height: 100dvh;
+    overflow: hidden;
+    background: #0a1730;
+    color: #fff;
+}
+
+.story__image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.story__top {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    padding: calc(12px + env(safe-area-inset-top)) 12px 30px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.6), transparent);
+}
+
+.story__bars {
+    display: flex;
+    gap: 4px;
+}
+
+.story__bar {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.story__fill {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: #fff;
+}
+
+.story__fill.is-done {
+    width: 100%;
+}
+
+.story__fill.is-active {
+    animation: story-progress 6s linear forwards;
+}
+
+.story__fill.is-paused {
+    animation-play-state: paused;
+}
+
+@keyframes story-progress {
+    from {
+        width: 0;
+    }
+
+    to {
+        width: 100%;
+    }
+}
+
+.story__head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 12px;
+}
+
+.story__author {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #fff;
+}
+
+.story__author span {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.story__author strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.story__author small {
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.8rem;
+}
+
+.story__btn {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #fff;
+}
+
+.story__btn:hover {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.story__zone {
+    position: absolute;
+    top: 96px;
+    bottom: 170px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    color: rgba(255, 255, 255, 0);
+}
+
+.story__zone:hover, .story__zone:focus-visible {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.story__zone--left {
+    left: 0;
+    width: 32%;
+    padding-left: 8px;
+    justify-content: flex-start;
+}
+
+.story__zone--right {
+    right: 0;
+    width: 68%;
+    padding-right: 8px;
+    justify-content: flex-end;
+}
+
+.story__bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 48px 16px calc(22px + env(safe-area-inset-bottom));
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.7), transparent);
+}
+
+.story__bottom p {
+    font-size: 1.08rem;
+    font-weight: 500;
+}
+
+.story__actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn--light {
+    background: #fff;
+    color: var(--accent);
+}
+
+/* Quem pediu menos movimento no aparelho passa os stories no próprio ritmo, sem avanço automático. */
+@media (prefers-reduced-motion: reduce) {
+    .story__fill.is-active {
+        animation: none !important;
+        width: 100%;
+    }
+}
+
+.story-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+}
+
+.story-list img {
+    width: 44px;
+    height: 78px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: var(--inset);
+}
+
+.story-list span {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ---- catálogo e pedido pelo WhatsApp ---- */
+
+.catalog {
+    padding: 16px 18px 6px;
+}
+
+.catalog h3 {
+    padding-bottom: 8px;
+}
+
+.catalog__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+}
+
+.catalog__item img {
+    width: 64px;
+    height: 64px;
+    flex: none;
+    object-fit: cover;
+    border-radius: 12px;
+}
+
+.catalog__info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.catalog__info small {
+    font-size: 0.85rem;
+}
+
+.catalog__price {
+    color: var(--highlight);
+    font-weight: 700;
+}
+
+.orderbar {
+    position: sticky;
+    bottom: calc(var(--nav-h) + 26px + env(safe-area-inset-bottom));
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px 12px 20px;
+    border-radius: 20px;
+    background: var(--text);
+    color: #fff;
+    box-shadow: var(--shadow);
+}
+
+.orderbar > span {
+    display: flex;
+    flex-direction: column;
+}
+
+.orderbar small {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.orderbar .btn {
+    background: var(--highlight-fill);
+    color: var(--highlight-ink);
+}
+
+/* ---- busca ---- */
+
+.result {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    transition: border-color 0.12s ease;
+}
+
+.result:hover {
+    border-color: var(--accent-line);
+}
+
+.result__main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.result__main small {
+    font-size: 0.85rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.result__price {
+    color: var(--highlight);
+    white-space: nowrap;
+}
+
+.result__price small {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+/* ---- QR Code do comércio ---- */
+
+.share {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px;
+    padding: 18px;
+}
+
+.share > img {
+    width: 148px;
+    height: 148px;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background: #fff;
+}
+
+.share > div {
+    flex: 1;
+    min-width: 220px;
+}
+
+.share h2 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1.1rem;
+    margin-bottom: 6px;
+}
+
+.share__url {
+    margin: 8px 0 12px;
+    color: var(--accent);
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+/* ---- aviso oficial fixado no mural ---- */
+
+.notice-card.is-pinned {
+    border-color: var(--highlight-line);
+    background: linear-gradient(180deg, var(--highlight-wash), var(--card) 55%);
+}

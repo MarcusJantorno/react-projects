@@ -1,16 +1,109 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
-    ChartLineUp, Clock, Flag, InstagramLogo, MapPin, MapTrifold, Motorcycle, NavigationArrow, Newspaper, Phone, SealCheck, Star,
+    ChartLineUp, Clock, Flag, InstagramLogo, MapPin, MapTrifold, Minus, Motorcycle, NavigationArrow, Newspaper, Phone, Plus, SealCheck, Star,
     Storefront, Tag, Ticket, WhatsappLogo
 } from '@phosphor-icons/react';
 import { api } from '../lib/api';
 import { useApp, useLoad, useLoginGuard } from '../lib/app';
-import { WEEKDAYS, dateBR, openStatus, phoneMask, plural, routeLink, timeAgo, whatsappLink } from '../lib/format';
+import { WEEKDAYS, dateBR, money, openStatus, phoneMask, plural, routeLink, timeAgo, whatsappLink } from '../lib/format';
 import { CouponCard, OfferCard } from '../components/cards';
 import { ReportModal } from '../components/PostCard';
 import { Empty, ErrorBox, Field, Loading, Logo, Modal, Stars, Tabs } from '../components/ui';
 import { PostList } from './Feed';
+
+// Catálogo com pedido pelo WhatsApp: o cliente escolhe os itens e o aplicativo monta a mensagem.
+// O pagamento e a entrega são combinados direto com o comerciante.
+function Catalog({ business, products }){
+    const { meta } = useApp();
+    const [cart, setCart] = useState({});
+
+    function change(id, delta){
+        setCart((current) => {
+            const quantity = Math.max(0, Math.min(99, (current[id] || 0) + delta));
+            const next = { ...current, [id]: quantity };
+            if(quantity === 0){
+                delete next[id];
+            }
+            return next;
+        });
+    }
+
+    const sections = [];
+    for(const product of products){
+        const name = product.section || 'Itens';
+        let section = sections.find((item) => item.name === name);
+        if(!section){
+            section = { name, products: [] };
+            sections.push(section);
+        }
+        section.products.push(product);
+    }
+    const chosen = products.filter((product) => cart[product.id]);
+    const count = chosen.reduce((sum, product) => sum + cart[product.id], 0);
+    const total = chosen.reduce((sum, product) => sum + cart[product.id] * product.price_cents, 0);
+
+    function orderLink(){
+        const lines = [`Olá! Quero fazer um pedido (vi no ${meta.app.name}):`, ''];
+        for(const product of chosen){
+            lines.push(`${cart[product.id]}x ${product.name} - ${money(product.price_cents * cart[product.id])}`);
+        }
+        lines.push('', `Total: ${money(total)}`);
+        return whatsappLink(business.whatsapp, lines.join('\n'));
+    }
+
+    function sent(){
+        api(`/businesses/${business.id}/event`, { method: 'POST', body: { type: 'order' } }).catch(() => {});
+    }
+
+    return (
+        <div className="stack">
+            {sections.map((section) => (
+                <section key={section.name} className="catalog card">
+                    <h3>{section.name}</h3>
+                    {section.products.map((product) => (
+                        <div className="catalog__item" key={product.id}>
+                            {product.image_url && <img src={product.image_url} alt="" loading="lazy" />}
+                            <div className="catalog__info">
+                                <strong>{product.name}</strong>
+                                {product.description && <small className="muted">{product.description}</small>}
+                                <span className="catalog__price">{money(product.price_cents)}</span>
+                            </div>
+                            {cart[product.id] ? (
+                                <div className="stepper">
+                                    <button className="icon-btn icon-btn--sm" onClick={() => change(product.id, -1)} aria-label={`Tirar um ${product.name}`}><Minus size={16} /></button>
+                                    <span aria-live="polite">{cart[product.id]}</span>
+                                    <button className="icon-btn icon-btn--sm" onClick={() => change(product.id, 1)} aria-label={`Mais um ${product.name}`}><Plus size={16} /></button>
+                                </div>
+                            ) : (
+                                <button className="btn btn--soft btn--sm" onClick={() => change(product.id, 1)} aria-label={`Adicionar ${product.name} ao pedido`}>
+                                    <Plus size={16} aria-hidden="true" /> Pedir
+                                </button>
+                            )}
+                        </div>
+                    ))}
+                </section>
+            ))}
+            <p className="muted">Os preços são informados pelo comércio. Pagamento e entrega são combinados direto com ele.</p>
+
+            {count > 0 && (
+                <div className="orderbar" role="region" aria-label="Seu pedido">
+                    <span>
+                        <strong>{plural(count, 'item', 'itens')}</strong>
+                        <small>{money(total)}</small>
+                    </span>
+                    {business.whatsapp ? (
+                        <a className="btn btn--sm" href={orderLink()} target="_blank" rel="noreferrer" onClick={sent}>
+                            <WhatsappLogo size={18} aria-hidden="true" /> Pedir pelo WhatsApp
+                        </a>
+                    ) : (
+                        <small>Este comércio ainda não cadastrou o WhatsApp.</small>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
 
 function Reviews({ business, onChanged }){
     const { user, toast } = useApp();
@@ -141,11 +234,13 @@ export function Business(){
     const detail = useLoad(() => api(`/businesses/${slug}`), [slug]);
     const business = detail.data ? detail.data.business : null;
     const businessId = business ? business.id : null;
-    const [tab, setTab] = useState('posts');
+    const [params] = useSearchParams();
+    const [tab, setTab] = useState(params.get('aba') === 'catalogo' ? 'catalog' : 'posts');
     const [claiming, setClaiming] = useState(false);
     const [reporting, setReporting] = useState(false);
     const offers = useLoad(() => (businessId ? api(`/offers?business_id=${businessId}`) : Promise.resolve({ offers: [] })), [businessId]);
     const coupons = useLoad(() => (businessId ? api(`/coupons?business_id=${businessId}`) : Promise.resolve({ coupons: [] })), [businessId]);
+    const catalog = useLoad(() => (businessId ? api(`/products?business_id=${businessId}`) : Promise.resolve({ products: [] })), [businessId]);
 
     // Conta a visita ao perfil (as do próprio dono ficam de fora).
     useEffect(() => {
@@ -181,8 +276,10 @@ export function Business(){
     const status = openStatus(business.hours);
     const offerList = offers.data ? offers.data.offers : [];
     const couponList = coupons.data ? coupons.data.coupons : [];
+    const productList = catalog.data ? catalog.data.products : [];
     const tabs = [
         { id: 'posts', name: 'Publicações' },
+        ...(productList.length ? [{ id: 'catalog', name: `Catálogo (${productList.length})` }] : []),
         ...(offerList.length ? [{ id: 'offers', name: `Ofertas (${offerList.length})` }] : []),
         ...(couponList.length ? [{ id: 'coupons', name: `Cupons (${couponList.length})` }] : []),
         { id: 'reviews', name: 'Avaliações' },
@@ -276,6 +373,9 @@ export function Business(){
                     query={`business_id=${business.id}`}
                     empty={<Empty icon={Newspaper} title="Nenhuma publicação ainda">{business.subscriber ? 'Em breve tem novidade por aqui.' : 'Este comércio ainda não publica no feed.'}</Empty>}
                 />
+            )}
+            {tab === 'catalog' && (
+                productList.length ? <Catalog business={business} products={productList} /> : (catalog.loading ? <Loading /> : <Empty icon={Storefront} title="Catálogo vazio" />)
             )}
             {tab === 'offers' && (
                 offerList.length ? (

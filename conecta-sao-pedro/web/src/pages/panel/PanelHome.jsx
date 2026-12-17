@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
-import { ChatCircle, Eye, Heart, Megaphone, NavigationArrow, Newspaper, Tag, Ticket, Users, WhatsappLogo } from '@phosphor-icons/react';
+import { ChatCircle, DownloadSimple, Eye, Heart, Megaphone, NavigationArrow, Newspaper, QrCode, ShoppingBag, Tag, Ticket, Users, WhatsappLogo } from '@phosphor-icons/react';
 import { api } from '../../lib/api';
-import { useLoad } from '../../lib/app';
+import { useApp, useLoad } from '../../lib/app';
 import { ErrorBox, Loading } from '../../components/ui';
 import { ViewsChart } from '../../components/ViewsChart';
 
@@ -12,6 +12,39 @@ function Stat({ icon: Icon, value, label }){
             <strong>{value.toLocaleString('pt-BR')}</strong>
             <span>{label}</span>
         </li>
+    );
+}
+
+// QR Code do perfil, para imprimir e colar no balcão ou na vitrine.
+function ShareCard({ business }){
+    const { toast } = useApp();
+    const share = useLoad(() => api(`/businesses/${business.id}/qrcode`), [business.id]);
+    if(!share.data){
+        return null;
+    }
+
+    async function copy(){
+        try{
+            await navigator.clipboard.writeText(share.data.url);
+            toast('Link do perfil copiado.');
+        }catch{
+            toast('Não deu para copiar. Selecione o link e copie.', 'error');
+        }
+    }
+
+    return (
+        <section className="share card">
+            <img src={share.data.qr} alt={`QR Code que abre o perfil de ${business.name}`} />
+            <div>
+                <h2><QrCode size={22} aria-hidden="true" /> Divulgue seu perfil</h2>
+                <p className="muted">Imprima o QR Code e coloque no balcão ou na vitrine: o cliente aponta a câmera e cai direto no seu perfil.</p>
+                <p className="share__url">{share.data.url}</p>
+                <div className="row row--wrap">
+                    <a className="btn btn--sm" href={share.data.qr} download={`qrcode-${business.slug}.png`}><DownloadSimple size={18} aria-hidden="true" /> Baixar QR Code</a>
+                    <button className="btn btn--ghost btn--sm" onClick={copy}>Copiar link</button>
+                </div>
+            </div>
+        </section>
     );
 }
 
@@ -34,10 +67,13 @@ export function PanelHome({ business }){
                     <Stat icon={Eye} value={totals.view} label="Visitas ao perfil" />
                     <Stat icon={WhatsappLogo} value={totals.whatsapp} label="Cliques no WhatsApp" />
                     <Stat icon={NavigationArrow} value={totals.route} label="Pedidos de rota" />
+                    <Stat icon={ShoppingBag} value={totals.order} label="Pedidos pelo WhatsApp" />
                 </ul>
             </section>
 
             <ViewsChart series={series} />
+
+            <ShareCard business={business} />
 
             <section>
                 <h2 className="section-title">Desde o começo</h2>
@@ -57,6 +93,11 @@ export function PanelHome({ business }){
                         <Newspaper size={26} aria-hidden="true" />
                         <strong>Publicar no feed</strong>
                         <span>Foto e texto para os vizinhos</span>
+                    </Link>
+                    <Link to="/painel/catalogo" className="shortcut card">
+                        <ShoppingBag size={26} aria-hidden="true" />
+                        <strong>Catálogo</strong>
+                        <span>Pedidos pelo WhatsApp</span>
                     </Link>
                     <Link to="/painel/ofertas" className="shortcut card">
                         <Tag size={26} aria-hidden="true" />

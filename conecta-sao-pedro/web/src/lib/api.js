@@ -84,3 +84,22 @@ export async function uploadImage(file){
     });
     return data.url;
 }
+
+// Baixa um arquivo protegido por login (as planilhas da administração).
+export async function download(path, fallbackName){
+    const response = await fetch(`/api${path}`, { headers: { Authorization: `Bearer ${getToken()}` } });
+    if(!response.ok){
+        const data = await response.json().catch(() => ({}));
+        throw new ApiError(data.error || 'Não foi possível baixar o arquivo.', response.status);
+    }
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="([^"]+)"/);
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = match ? match[1] : fallbackName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+}

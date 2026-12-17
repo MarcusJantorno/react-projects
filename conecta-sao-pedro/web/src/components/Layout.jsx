@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-    Bell, BookmarkSimple, ChartLineUp, Crown, DeviceMobile, House, List, MapTrifold, Megaphone, Newspaper, PushPin,
+    Bell, BookmarkSimple, ChartLineUp, Crown, DeviceMobile, House, List, MagnifyingGlass, MapTrifold, Megaphone, Newspaper, PushPin,
     ShieldCheck, SignOut, Storefront, Tag, Ticket, UserCircle, X
 } from '@phosphor-icons/react';
 import { useApp } from '../lib/app';
@@ -142,6 +142,9 @@ export function Layout(){
             <header className="topbar">
                 <Brand />
                 <div className="topbar__actions">
+                    <Link to="/buscar" className="icon-btn" aria-label="Buscar">
+                        <MagnifyingGlass size={22} />
+                    </Link>
                     {user && (
                         <Link to="/notificacoes" className="icon-btn" aria-label={unread ? `Notificações: ${unread} novas` : 'Notificações'}>
                             <Bell size={22} />

@@ -5,6 +5,7 @@ import { dateBR } from '../../lib/format';
 import { Empty, Logo } from '../../components/ui';
 import { PanelAds } from './PanelAds';
 import { PanelBilling } from './PanelBilling';
+import { PanelCatalog } from './PanelCatalog';
 import { PanelCoupons } from './PanelCoupons';
 import { PanelHome } from './PanelHome';
 import { PanelOffers } from './PanelOffers';
@@ -14,6 +15,7 @@ import { PanelProfile } from './PanelProfile';
 const SECTIONS = [
     { to: '/painel', label: 'Resumo', end: true },
     { to: '/painel/publicar', label: 'Publicar' },
+    { to: '/painel/catalogo', label: 'Catálogo' },
     { to: '/painel/ofertas', label: 'Ofertas do dia' },
     { to: '/painel/anuncios', label: 'Anúncios' },
     { to: '/painel/cupons', label: 'Cupons' },
@@ -108,6 +110,7 @@ export default function Panel(){
                 <Routes>
                     <Route index element={<PanelHome business={business} />} />
                     <Route path="publicar" element={<PanelPosts business={business} />} />
+                    <Route path="catalogo" element={<PanelCatalog business={business} />} />
                     <Route path="ofertas" element={<PanelOffers business={business} />} />
                     <Route path="anuncios" element={<PanelAds business={business} />} />
                     <Route path="cupons" element={<PanelCoupons business={business} />} />
