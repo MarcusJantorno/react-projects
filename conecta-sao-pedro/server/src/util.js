@@ -107,7 +107,7 @@ export function coordinate(value, min, max){
     return number;
 }
 
-// Só aceitamos imagens que passaram pelo nosso upload (ou links https das imagens de exemplo).
+// Só aceitamos imagens que passaram pelo nosso upload: nada de links para outros sites.
 export function imageUrl(value, label = 'Imagem', { required = false } = {}){
     if(!value){
         if(required){
@@ -115,7 +115,7 @@ export function imageUrl(value, label = 'Imagem', { required = false } = {}){
         }
         return null;
     }
-    if(typeof value !== 'string' || value.length > 300 || !/^(\/uploads\/[\w.-]+|https:\/\/[^\s"'<>]+)$/.test(value)){
+    if(typeof value !== 'string' || !/^\/uploads\/[\w-]+\.(jpg|png|webp|svg)$/.test(value)){
         fail(400, `"${label}" inválida.`);
     }
     return value;

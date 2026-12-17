@@ -3,7 +3,7 @@ import { BAIRROS, CATEGORIES, LIMITS } from '../config.js';
 import { db } from '../db.js';
 import { requireAuth, ownedBusiness } from '../auth.js';
 import { requireFeature, notify, notifyFollowers } from '../services.js';
-import { text, imageUrl, nowISO, fail } from '../util.js';
+import { text, imageUrl, nowISO, addDays, fail } from '../util.js';
 
 export const router = Router();
 
@@ -18,7 +18,8 @@ const POST_SELECT = `
         b.whatsapp AS business_whatsapp, b.owner_id AS business_owner,
         (SELECT COUNT(*) FROM post_likes l WHERE l.post_id = p.id) AS likes,
         (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comments,
-        EXISTS (SELECT 1 FROM post_likes l WHERE l.post_id = p.id AND l.user_id = @viewer) AS liked
+        EXISTS (SELECT 1 FROM post_likes l WHERE l.post_id = p.id AND l.user_id = @viewer) AS liked,
+        EXISTS (SELECT 1 FROM post_saves s WHERE s.post_id = p.id AND s.user_id = @viewer) AS saved
     FROM posts p
     JOIN businesses b ON b.id = p.business_id
 `;
@@ -29,6 +30,7 @@ function presentPost(row, viewer){
         ...rest,
         images: JSON.parse(row.images),
         liked: Boolean(row.liked),
+        saved: Boolean(row.saved),
         business_verified: Boolean(row.business_verified),
         can_delete: Boolean(viewer && (viewer.id === ownerId || viewer.role === 'admin'))
     };
@@ -46,14 +48,40 @@ function findPost(id){
     return post;
 }
 
+// Comércios que publicaram ou soltaram ofertas nas últimas 48 horas: viram a faixa de destaques do feed.
+function highlights(){
+    const since = addDays(nowISO(), -2);
+    return db.prepare(`
+        SELECT b.id, b.name, b.slug, b.logo_url, b.category,
+            (SELECT MAX(p.created_at) FROM posts p WHERE p.business_id = b.id) AS last_post,
+            (SELECT MAX(o.created_at) FROM offers o WHERE o.business_id = b.id) AS last_offer
+        FROM businesses b
+        WHERE b.status = 'active' AND (
+            EXISTS (SELECT 1 FROM posts p WHERE p.business_id = b.id AND p.created_at > @since)
+            OR EXISTS (SELECT 1 FROM offers o WHERE o.business_id = b.id AND o.created_at > @since)
+        )
+        ORDER BY MAX(IFNULL(last_post, ''), IFNULL(last_offer, '')) DESC
+        LIMIT 20
+    `).all({ since }).map(({ last_post: lastPost, last_offer: lastOffer, ...business }) => ({
+        ...business,
+        has_offers: Boolean(lastOffer && lastOffer > since)
+    }));
+}
+
+// sort=recent (padrão, com paginação por cursor) | sort=top (mais curtidas e comentários dos últimos 30 dias)
 router.get('/feed', (req, res) => {
     const viewer = req.user;
+    const top = req.query.sort === 'top';
     const where = [`b.status = 'active'`];
-    const params = { viewer: viewer ? viewer.id : 0, limit: PAGE_SIZE + 1 };
+    const params = { viewer: viewer ? viewer.id : 0, limit: top ? 30 : PAGE_SIZE + 1 };
     const cursor = Number(req.query.cursor) || 0;
-    if(cursor > 0){
+    if(cursor > 0 && !top){
         where.push('p.id < @cursor');
         params.cursor = cursor;
+    }
+    if(top){
+        where.push('p.created_at > @since');
+        params.since = addDays(nowISO(), -30);
     }
     if(bairroNames.includes(req.query.bairro)){
         where.push('b.bairro = @bairro');
@@ -67,13 +95,21 @@ router.get('/feed', (req, res) => {
         where.push('b.id = @business_id');
         params.business_id = Number(req.query.business_id);
     }
-    if(req.query.following === '1' && viewer){
+    if(req.query.following === '1'){
         where.push('EXISTS (SELECT 1 FROM follows f WHERE f.business_id = b.id AND f.user_id = @viewer)');
     }
-    const rows = db.prepare(`${POST_SELECT} WHERE ${where.join(' AND ')} ORDER BY p.id DESC LIMIT @limit`).all(params);
-    const hasMore = rows.length > PAGE_SIZE;
-    const posts = rows.slice(0, PAGE_SIZE).map((row) => presentPost(row, viewer));
-    res.json({ posts, next_cursor: hasMore ? posts[posts.length - 1].id : null });
+    if(req.query.saved === '1'){
+        where.push('EXISTS (SELECT 1 FROM post_saves s WHERE s.post_id = p.id AND s.user_id = @viewer)');
+    }
+    const order = top ? '(likes + comments * 2) DESC, p.id DESC' : 'p.id DESC';
+    const rows = db.prepare(`${POST_SELECT} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT @limit`).all(params);
+    const hasMore = !top && rows.length > PAGE_SIZE;
+    const posts = (top ? rows : rows.slice(0, PAGE_SIZE)).map((row) => presentPost(row, viewer));
+    const body = { posts, next_cursor: hasMore ? posts[posts.length - 1].id : null };
+    if(req.query.highlights === '1'){
+        body.highlights = highlights();
+    }
+    res.json(body);
 });
 
 router.get('/posts/:id', (req, res) => {
@@ -130,6 +166,17 @@ router.delete('/posts/:id/like', requireAuth, (req, res) => {
     const post = findPost(req.params.id);
     db.prepare('DELETE FROM post_likes WHERE post_id = ? AND user_id = ?').run(post.id, req.user.id);
     res.json(likeState(post.id, req.user.id));
+});
+
+router.post('/posts/:id/save', requireAuth, (req, res) => {
+    const post = findPost(req.params.id);
+    db.prepare('INSERT OR IGNORE INTO post_saves (post_id, user_id, created_at) VALUES (?, ?, ?)').run(post.id, req.user.id, nowISO());
+    res.json({ saved: true });
+});
+
+router.delete('/posts/:id/save', requireAuth, (req, res) => {
+    db.prepare('DELETE FROM post_saves WHERE post_id = ? AND user_id = ?').run(Number(req.params.id) || 0, req.user.id);
+    res.json({ saved: false });
 });
 
 router.get('/posts/:id/comments', (req, res) => {

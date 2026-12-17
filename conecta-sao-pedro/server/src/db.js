@@ -152,6 +152,13 @@ db.exec(`
         PRIMARY KEY (post_id, user_id)
     );
 
+    CREATE TABLE IF NOT EXISTS post_saves (
+        post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (post_id, user_id)
+    );
+
     CREATE TABLE IF NOT EXISTS comments (
         id INTEGER PRIMARY KEY,
         post_id INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE,

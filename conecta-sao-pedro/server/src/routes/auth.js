@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { BAIRROS } from '../config.js';
 import { db } from '../db.js';
 import { signToken, requireAuth } from '../auth.js';

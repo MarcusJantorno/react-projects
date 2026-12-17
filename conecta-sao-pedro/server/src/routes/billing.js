@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { config } from '../config.js';
 import { db, getPlan, listAdPackages } from '../db.js';
 import { requireAuth, ownedBusiness } from '../auth.js';
