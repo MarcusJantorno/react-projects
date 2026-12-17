@@ -1,0 +1,23 @@
+{
+    "name": "conecta-sao-pedro",
+    "private": true,
+    "version": "0.1.0",
+    "description": "Aplicativo comunitário da Grande São Pedro (Vitória - ES)",
+    "workspaces": [
+        "server",
+        "web"
+    ],
+    "engines": {
+        "node": ">=20"
+    },
+    "scripts": {
+        "dev": "concurrently -n api,web -c green,cyan \"npm run dev -w server\" \"npm run dev -w web\"",
+        "build": "npm run build -w web",
+        "start": "npm run start -w server",
+        "seed": "npm run seed -w server",
+        "test": "npm run test -w server"
+    },
+    "devDependencies": {
+        "concurrently": "^9.1.0"
+    }
+}
