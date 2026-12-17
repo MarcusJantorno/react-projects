@@ -37,7 +37,9 @@ export function createApp(){
                 'worker-src': ["'self'"],
                 'manifest-src': ["'self'"],
                 'object-src': ["'none'"],
-                'frame-ancestors': ["'none'"]
+                'frame-ancestors': ["'none'"],
+                // Só força https quando o endereço público é https; em http (rede local) isso quebraria o carregamento.
+                'upgrade-insecure-requests': config.publicUrl.startsWith('https://') ? [] : null
             }
         }
     }));
