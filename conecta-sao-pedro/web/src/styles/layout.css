@@ -59,9 +59,32 @@
     border-radius: 11px;
 }
 
+.brand span {
+    white-space: nowrap;
+}
+
 .brand b {
     color: var(--text);
     font-weight: 700;
+}
+
+@media
+only screen and
+(max-width: 430px){
+    .topbar .brand {
+        gap: 8px;
+        font-size: 1.02rem;
+    }
+
+    .topbar .brand img {
+        width: 34px;
+        height: 34px;
+    }
+
+    .topbar .icon-btn {
+        width: 40px;
+        height: 40px;
+    }
 }
 
 .brand--big {

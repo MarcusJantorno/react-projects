@@ -11,6 +11,9 @@ A navegação segue o instaComex (barra flutuante com cinco abas, entrada como v
 **Para o morador (grátis, sem precisar de conta para ver)**
 
 - **Feed** com as publicações dos comércios: curtir, comentar, salvar, compartilhar; abas Recentes, Em alta, Seguindo e Salvos.
+- **Stories de 24 horas** no topo do feed, em tela cheia.
+- **Catálogo das lojas com pedido pelo WhatsApp**: o morador escolhe os itens e o aplicativo monta a mensagem do pedido.
+- **Busca geral**: uma caixa só para achar comércio, produto, oferta, publicação ou aviso.
 - **Ofertas do dia** dos mercados, com **comparador de preços** (busque "arroz" e veja do mais barato ao mais caro) e **lista de compras** que dá para mandar pelo WhatsApp.
 - **Mapa do comércio** com todos os pontos da região, filtros por bairro e categoria, "aberto agora", rota e botão de WhatsApp.
 - **Cupons de desconto**: o morador pega o cupom e mostra um código no balcão.
@@ -23,7 +26,9 @@ A navegação segue o instaComex (barra flutuante com cinco abas, entrada como v
 - **Plano mensal para publicar** quantas vezes quiser (regra central do aplicativo: sem plano ativo, o servidor recusa a publicação).
 - **Plano Supermercado**: envio das ofertas do dia em lote, presença no comparador e aviso aos seguidores.
 - **Anúncios pagos por veiculação** (3, 7, 15 ou 30 dias), sem exigir plano, com contagem de visualizações e cliques.
-- Cupons com baixa no balcão, estatísticas de visitas e cliques no WhatsApp, edição do perfil com pino no mapa.
+- **Stories** (foto com legenda que fica 24 horas no ar) e **catálogo** de produtos, pratos ou serviços com preço.
+- **QR Code do perfil** para imprimir e colocar no balcão.
+- Cupons com baixa no balcão, estatísticas de visitas, cliques no WhatsApp e pedidos, edição do perfil com pino no mapa.
 
 **Para quem administra**
 
@@ -31,6 +36,10 @@ A navegação segue o instaComex (barra flutuante com cinco abas, entrada como v
 - Fila de denúncias, suspensão de perfis e selo de verificado.
 - Receita, assinantes e pagamentos; **preços dos planos e dos anúncios editáveis pelo painel**.
 - Liberar plano manualmente (pagamento em dinheiro ou cortesia) e definir dias de teste grátis.
+- **Usuários**: bloquear conta, tornar administrador e gerar senha provisória para quem esqueceu a senha.
+- **Assinaturas** a vencer e vencidas, com atalho para chamar o comerciante no WhatsApp.
+- **Comunicados** (notificação para todos, só comerciantes ou só assinantes) e **aviso oficial** fixado no topo do mural.
+- Moderação de anúncios, gráficos de receita e de cadastros, e planilhas (CSV) de comércios, pagamentos e usuários.
 
 ## Como rodar
 
@@ -104,7 +113,7 @@ O banco é um arquivo SQLite (`server/data/`) e as fotos ficam em `server/upload
 npm test
 ```
 
-São 20 testes de API com banco em memória: plano obrigatório para publicar, Pix simulado, renovação e vencimento, ofertas e comparador, anúncios, cupons, mural e denúncias, indicação e posse de comércio, upload de imagens e a integração com o Mercado Pago.
+São 27 testes de API com banco em memória: plano obrigatório para publicar, Pix simulado, renovação e vencimento, ofertas e comparador, anúncios, cupons, mural e denúncias, indicação e posse de comércio, upload de imagens, a integração com o Mercado Pago, stories, catálogo, busca e as ferramentas da administração.
 
 ## Estrutura
 
@@ -126,7 +135,8 @@ conecta-sao-pedro/
 
 ## O que ficou de fora desta versão
 
-- **Recuperar senha por e-mail** (precisa de um serviço de envio de e-mails).
+- **Recuperar senha por e-mail** (precisa de um serviço de envio de e-mails). Por enquanto a administração gera uma senha provisória em Administração > Usuários.
+- **Pagamento do pedido dentro do aplicativo**: o pedido do catálogo vai pronto pelo WhatsApp, e o pagamento é combinado com o comerciante.
 - **Cobrança recorrente automática** no cartão ou Pix Automático: hoje a renovação é manual, com aviso.
 - **Notificações push** no celular: por enquanto os avisos aparecem dentro do aplicativo.
 - **Termos de uso e política de privacidade** (LGPD), necessários antes de abrir ao público.

@@ -79,8 +79,16 @@ export function BarChart({ title, subtitle, items, formatTick = (value) => value
                         return (
                             <g key={item.key}>
                                 {height > 0 && <path className={`chart__bar${active === index ? ' is-active' : ''}`} d={column(x, baseline - height, barWidth, height)} />}
-                                {index === peak && item.value > 0 && (
-                                    <text className="chart__value" x={x + barWidth / 2} y={baseline - height - 6} textAnchor="middle">{formatValue(item.value)}</text>
+                                {/* O valor do pico fica escrito no gráfico; nas pontas ele se alinha à coluna para não sair do cartão. */}
+                                {index === peak && item.value > 0 && active !== index && (
+                                    <text
+                                        className="chart__value"
+                                        x={index === items.length - 1 ? x + barWidth : index === 0 ? x : x + barWidth / 2}
+                                        y={baseline - height - 6}
+                                        textAnchor={index === items.length - 1 ? 'end' : index === 0 ? 'start' : 'middle'}
+                                    >
+                                        {formatValue(item.value)}
+                                    </text>
                                 )}
                                 <rect
                                     className="chart__hit"

@@ -128,16 +128,16 @@ function coverImage(slug, category){
 const hash = bcrypt.hashSync(PASSWORD, 10);
 const insertUser = db.prepare('INSERT INTO users (name, email, password_hash, role, bairro, created_at) VALUES (?, ?, ?, ?, ?, ?)');
 
-function user(name, email, role = 'user', bairro = 'São Pedro'){
-    return Number(insertUser.run(name, email, hash, role, bairro, addDays(nowISO(), -40)).lastInsertRowid);
+function user(name, email, role = 'user', bairro = 'São Pedro', daysAgo = 40){
+    return Number(insertUser.run(name, email, hash, role, bairro, addDays(nowISO(), -daysAgo)).lastInsertRowid);
 }
 
 const admin = user('Administração', 'admin@example.com', 'admin');
 const residents = [
-    user('Ana Paula (moradora)', 'morador@example.com', 'user', 'Ilha das Caieiras'),
-    user('Carlos Henrique', 'carlos@example.com', 'user', 'Resistência'),
-    user('Dona Marlene', 'marlene@example.com', 'user', 'Santo André'),
-    user('Jéssica Lima', 'jessica@example.com', 'user', 'Nova Palestina')
+    user('Ana Paula (moradora)', 'morador@example.com', 'user', 'Ilha das Caieiras', 12),
+    user('Carlos Henrique', 'carlos@example.com', 'user', 'Resistência', 8),
+    user('Dona Marlene', 'marlene@example.com', 'user', 'Santo André', 5),
+    user('Jéssica Lima', 'jessica@example.com', 'user', 'Nova Palestina', 2)
 ];
 
 // ---- comércios (todos fictícios) ----
@@ -186,7 +186,7 @@ const ids = {};
 BUSINESSES.forEach((business, index) => {
     const slug = slugify(business.name);
     const center = BAIRROS.find((bairro) => bairro.name === business.bairro);
-    const ownerId = business.email ? user(`Responsável - ${business.name}`, business.email, 'user', business.bairro) : null;
+    const ownerId = business.email ? user(`Responsável - ${business.name}`, business.email, 'user', business.bairro, index < 9 ? 40 + index : 13 - index) : null;
     const categoryName = CATEGORIES.find((category) => category.id === business.category).name;
     const result = insertBusiness.run({
         owner_id: ownerId,
@@ -325,6 +325,26 @@ for(const key of ['mare', 'pao', 'moqueca', 'pet']){
             insertFollow.run(resident, ids[key].id, nowISO());
         }
     });
+}
+
+// ---- histórico de pagamentos (mensalidades dos últimos meses e os dois anúncios) ----
+
+const insertPayment = db.prepare(`
+    INSERT INTO payments (reference, business_id, user_id, kind, plan_id, days, description, amount_cents, method, provider, status, paid_at, applied, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pix', 'simulado', 'approved', ?, 1, ?)
+`);
+const PLAN_INFO = { comercio: ['Plano Comércio', 3990], supermercado: ['Plano Supermercado', 14990] };
+let paymentCount = 0;
+Object.values(ids).filter((business) => business.plan).forEach((business, order) => {
+    const [planName, price] = PLAN_INFO[business.plan];
+    for(let month = 0; month <= order % 4; month++){
+        const when = addDays(nowISO(), -(2 + order + month * 30));
+        insertPayment.run(`demo_${++paymentCount}`, business.id, business.ownerId, 'plan', business.plan, 30, `${planName} - ${business.name}`, price, when, when);
+    }
+});
+for(const [key, daysAgo] of [['pet', 2], ['moqueca', 1]]){
+    const when = addDays(nowISO(), -daysAgo);
+    insertPayment.run(`demo_${++paymentCount}`, ids[key].id, ids[key].ownerId, 'ad', null, 7, `Anúncio 7 dias - ${ids[key].name}`, 2990, when, when);
 }
 
 // ---- stories no ar (24 horas) ----
