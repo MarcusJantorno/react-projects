@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { ChatCircle, DownloadSimple, Eye, Heart, Megaphone, NavigationArrow, Newspaper, QrCode, ShoppingBag, Tag, Ticket, Users, WhatsappLogo } from '@phosphor-icons/react';
+import { ChatCircle, DownloadSimple, Eye, Heart, Megaphone, NavigationArrow, Newspaper, QrCode, Receipt, ShoppingBag, Tag, Ticket, Users, WhatsappLogo } from '@phosphor-icons/react';
 import { api } from '../../lib/api';
 import { useApp, useLoad } from '../../lib/app';
+import { dateBR, money, plural } from '../../lib/format';
 import { ErrorBox, Loading } from '../../components/ui';
-import { ViewsChart } from '../../components/ViewsChart';
+import { BarChart, ViewsChart } from '../../components/ViewsChart';
 
 function Stat({ icon: Icon, value, label }){
     return (
@@ -12,6 +13,76 @@ function Stat({ icon: Icon, value, label }){
             <strong>{value.toLocaleString('pt-BR')}</strong>
             <span>{label}</span>
         </li>
+    );
+}
+
+// Vendas pelo aplicativo: pedidos esperando resposta, faturamento e o que mais sai.
+function Sales({ business }){
+    const sales = useLoad(() => api(`/orders/sales?business_id=${business.id}`), [business.id]);
+    if(!sales.data){
+        return null;
+    }
+    const { new_orders: waiting, totals, average_ticket_cents: ticket, series, top } = sales.data;
+
+    if(totals.month.orders === 0 && waiting === 0){
+        return (
+            <Link to="/painel/catalogo" className="cta card">
+                <ShoppingBag size={28} aria-hidden="true" />
+                <div>
+                    <h2>Venda pelo aplicativo</h2>
+                    <p className="muted">Cadastre seus produtos no catálogo: os clientes fazem o pedido pelo aplicativo e você acompanha tudo aqui.</p>
+                </div>
+                <span className="btn btn--sm">Montar catálogo</span>
+            </Link>
+        );
+    }
+
+    return (
+        <section className="stack">
+            <h2 className="section-title">Vendas pelo aplicativo</h2>
+            {waiting > 0 && (
+                <Link to="/painel/pedidos" className="notice notice--warn notice--link">
+                    <Receipt size={22} aria-hidden="true" />
+                    <span><strong>{plural(waiting, 'pedido novo', 'pedidos novos')}</strong> esperando a sua resposta.</span>
+                    <span className="btn btn--sm">Ver pedidos</span>
+                </Link>
+            )}
+            <ul className="stat-grid">
+                <li className="stat card"><strong>{money(totals.today.cents)}</strong><span>Hoje · {plural(totals.today.orders, 'pedido', 'pedidos')}</span></li>
+                <li className="stat card"><strong>{money(totals.week.cents)}</strong><span>7 dias · {plural(totals.week.orders, 'pedido', 'pedidos')}</span></li>
+                <li className="stat card"><strong>{money(totals.month.cents)}</strong><span>30 dias · {plural(totals.month.orders, 'pedido', 'pedidos')}</span></li>
+                <li className="stat card"><strong>{money(ticket)}</strong><span>Valor médio por pedido</span></li>
+            </ul>
+            <BarChart
+                title="Vendas por dia"
+                subtitle="Últimos 14 dias · pedidos aceitos pela loja"
+                items={series.map((item) => ({
+                    key: item.day,
+                    label: dateBR(item.day).slice(0, 5),
+                    value: item.cents / 100,
+                    tip: [money(item.cents), dateBR(item.day), plural(item.orders, 'pedido', 'pedidos')],
+                    aria: `${dateBR(item.day)}: ${money(item.cents)} em ${plural(item.orders, 'pedido', 'pedidos')}`
+                }))}
+                formatTick={(value) => `R$ ${value.toLocaleString('pt-BR')}`}
+                formatValue={(value) => money(Math.round(value * 100))}
+                tableHead={['Dia', 'Pedidos', 'Vendas']}
+                tableRows={[...series].reverse().map((item) => [dateBR(item.day), item.orders, money(item.cents)])}
+            />
+            {top.length > 0 && (
+                <div className="card top-list">
+                    <h3>Mais vendidos em 30 dias</h3>
+                    <ol>
+                        {top.map((item) => (
+                            <li key={item.name}>
+                                <span>{item.name}</span>
+                                <small className="muted">{plural(item.quantity, 'unidade', 'unidades')}</small>
+                                <strong>{money(item.cents)}</strong>
+                            </li>
+                        ))}
+                    </ol>
+                </div>
+            )}
+        </section>
     );
 }
 
@@ -61,13 +132,15 @@ export function PanelHome({ business }){
 
     return (
         <div className="stack stack--lg">
+            <Sales business={business} />
+
             <section>
-                <h2 className="section-title">Últimos 30 dias</h2>
+                <h2 className="section-title">Visitas nos últimos 30 dias</h2>
                 <ul className="stat-grid">
                     <Stat icon={Eye} value={totals.view} label="Visitas ao perfil" />
                     <Stat icon={WhatsappLogo} value={totals.whatsapp} label="Cliques no WhatsApp" />
                     <Stat icon={NavigationArrow} value={totals.route} label="Pedidos de rota" />
-                    <Stat icon={ShoppingBag} value={totals.order} label="Pedidos pelo WhatsApp" />
+                    <Stat icon={ShoppingBag} value={totals.order} label="Pedidos (app e WhatsApp)" />
                 </ul>
             </section>
 
@@ -89,6 +162,11 @@ export function PanelHome({ business }){
             <section>
                 <h2 className="section-title">O que você quer fazer?</h2>
                 <nav className="shortcuts" aria-label="Ações do painel">
+                    <Link to="/painel/pedidos" className="shortcut card">
+                        <Receipt size={26} aria-hidden="true" />
+                        <strong>Pedidos</strong>
+                        <span>Aceitar, preparar e concluir</span>
+                    </Link>
                     <Link to="/painel/publicar" className="shortcut card">
                         <Newspaper size={26} aria-hidden="true" />
                         <strong>Publicar no feed</strong>

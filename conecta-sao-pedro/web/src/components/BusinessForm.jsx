@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useApp } from '../lib/app';
-import { WEEKDAYS } from '../lib/format';
+import { WEEKDAYS, parseMoney } from '../lib/format';
 import { ImagePicker } from './ImagePicker';
 import { MapPicker } from './MapView';
 import { Field } from './ui';
@@ -28,6 +28,9 @@ function toForm(initial){
         address: source.address || '',
         document: source.document || '',
         delivery: Boolean(source.delivery),
+        orders_enabled: source.orders_enabled === undefined ? true : Boolean(source.orders_enabled),
+        delivery_fee: source.delivery_fee_cents ? (source.delivery_fee_cents / 100).toFixed(2).replace('.', ',') : '',
+        pix_key: source.pix_key || '',
         lat: source.lat === undefined ? null : source.lat,
         lng: source.lng === undefined ? null : source.lng,
         logo: source.logo_url ? [source.logo_url] : [],
@@ -67,6 +70,9 @@ export function BusinessForm({ initial, suggestion = false, submitLabel, onSubmi
                 address: form.address,
                 document: form.document,
                 delivery: form.delivery,
+                orders_enabled: form.orders_enabled,
+                delivery_fee_cents: form.delivery_fee ? (parseMoney(form.delivery_fee) || 0) : 0,
+                pix_key: form.pix_key,
                 lat: form.lat,
                 lng: form.lng,
                 logo_url: form.logo[0] || null,
@@ -140,13 +146,30 @@ export function BusinessForm({ initial, suggestion = false, submitLabel, onSubmi
                         </Field>
                     </div>
                 )}
-                {!suggestion && (
+            </section>
+
+            {!suggestion && (
+                <section className="card stack form-card">
+                    <h2>Vendas pelo aplicativo</h2>
+                    <p className="muted">Com o catálogo cadastrado, o cliente faz o pedido pelo aplicativo e você conduz tudo em Pedidos. O pagamento é feito direto com você.</p>
+                    <label className="check">
+                        <input type="checkbox" checked={form.orders_enabled} onChange={(event) => set('orders_enabled', event.target.checked)} />
+                        <span>Receber pedidos pelo aplicativo</span>
+                    </label>
                     <label className="check">
                         <input type="checkbox" checked={form.delivery} onChange={(event) => set('delivery', event.target.checked)} />
                         <span>Faz entrega</span>
                     </label>
-                )}
-            </section>
+                    <div className="grid-2">
+                        <Field label="Taxa de entrega (R$)" hint="Em branco = entrega grátis.">
+                            <input className="input" inputMode="decimal" value={form.delivery_fee} onChange={(event) => set('delivery_fee', event.target.value)} placeholder="5,00" disabled={!form.delivery} />
+                        </Field>
+                        <Field label="Chave Pix (opcional)" hint="Aparece para o cliente depois que ele faz o pedido.">
+                            <input className="input" value={form.pix_key} onChange={(event) => set('pix_key', event.target.value)} maxLength={80} placeholder="CNPJ, telefone, e-mail ou chave aleatória" />
+                        </Field>
+                    </div>
+                </section>
+            )}
 
             <section className="card stack form-card">
                 <h2>Onde fica</h2>

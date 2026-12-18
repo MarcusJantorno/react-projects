@@ -11,6 +11,7 @@ import { Feed, PostPage } from './pages/Feed';
 import { Hub } from './pages/Hub';
 import { Mural } from './pages/Mural';
 import { Offers } from './pages/Offers';
+import { MyOrders } from './pages/Orders';
 import { Plans } from './pages/Plans';
 import { Search } from './pages/Search';
 import { Welcome } from './pages/Welcome';
@@ -66,6 +67,7 @@ export function App(){
                         <Route path="planos" element={<Plans />} />
                         <Route path="buscar" element={<Search />} />
                         <Route path="notificacoes" element={<Private><Notifications /></Private>} />
+                        <Route path="pedidos" element={<Private><MyOrders /></Private>} />
                         <Route path="conta" element={<Private><Account /></Private>} />
                         <Route path="comercio/novo" element={<Private>{later(<BusinessNew />)}</Private>} />
                         <Route path="painel/*" element={<Private>{later(<Panel />)}</Private>} />

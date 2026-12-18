@@ -8,6 +8,7 @@ import { api } from '../lib/api';
 import { useApp, useLoad, useLoginGuard } from '../lib/app';
 import { WEEKDAYS, dateBR, money, openStatus, phoneMask, plural, routeLink, timeAgo, whatsappLink } from '../lib/format';
 import { CouponCard, OfferCard } from '../components/cards';
+import { OrderModal } from '../components/OrderModal';
 import { ReportModal } from '../components/PostCard';
 import { Empty, ErrorBox, Field, Loading, Logo, Modal, Stars, Tabs } from '../components/ui';
 import { PostList } from './Feed';
@@ -16,7 +17,9 @@ import { PostList } from './Feed';
 // O pagamento e a entrega são combinados direto com o comerciante.
 function Catalog({ business, products }){
     const { meta } = useApp();
+    const guard = useLoginGuard();
     const [cart, setCart] = useState({});
+    const [ordering, setOrdering] = useState(false);
 
     function change(id, delta){
         setCart((current) => {
@@ -84,7 +87,12 @@ function Catalog({ business, products }){
                     ))}
                 </section>
             ))}
-            <p className="muted">Os preços são informados pelo comércio. Pagamento e entrega são combinados direto com ele.</p>
+            <p className="muted">
+                Os preços são informados pelo comércio e o pagamento é feito direto com ele.
+                {business.orders_enabled && business.whatsapp && count > 0 && (
+                    <> Prefere combinar por mensagem? <a className="link" href={orderLink()} target="_blank" rel="noreferrer" onClick={sent}>Enviar pelo WhatsApp</a></>
+                )}
+            </p>
 
             {count > 0 && (
                 <div className="orderbar" role="region" aria-label="Seu pedido">
@@ -92,7 +100,9 @@ function Catalog({ business, products }){
                         <strong>{plural(count, 'item', 'itens')}</strong>
                         <small>{money(total)}</small>
                     </span>
-                    {business.whatsapp ? (
+                    {business.orders_enabled ? (
+                        <button className="btn btn--sm" onClick={() => guard(() => setOrdering(true))}>Fazer pedido</button>
+                    ) : business.whatsapp ? (
                         <a className="btn btn--sm" href={orderLink()} target="_blank" rel="noreferrer" onClick={sent}>
                             <WhatsappLogo size={18} aria-hidden="true" /> Pedir pelo WhatsApp
                         </a>
@@ -100,6 +110,14 @@ function Catalog({ business, products }){
                         <small>Este comércio ainda não cadastrou o WhatsApp.</small>
                     )}
                 </div>
+            )}
+            {ordering && (
+                <OrderModal
+                    business={business}
+                    lines={chosen.length ? chosen.map((product) => ({ id: product.id, name: product.name, price_cents: product.price_cents, quantity: cart[product.id] })) : []}
+                    onClose={() => setOrdering(false)}
+                    onSent={() => setCart({})}
+                />
             )}
         </div>
     );

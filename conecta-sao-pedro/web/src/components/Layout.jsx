@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-    Bell, BookmarkSimple, ChartLineUp, Crown, DeviceMobile, House, List, MagnifyingGlass, MapTrifold, Megaphone, Newspaper, PushPin,
+    Bell, BookmarkSimple, ChartLineUp, Crown, DeviceMobile, House, List, MagnifyingGlass, MapTrifold, Megaphone, Newspaper, PushPin, Receipt,
     ShieldCheck, SignOut, Storefront, Tag, Ticket, UserCircle, X
 } from '@phosphor-icons/react';
 import { useApp } from '../lib/app';
@@ -98,11 +98,12 @@ function Drawer({ onClose }){
                 <nav className="drawer__nav" aria-label="Menu">
                     {user && <Link to="/conta"><UserCircle size={22} /> Minha conta</Link>}
                     {user && <Link to="/notificacoes"><Bell size={22} /> Notificações</Link>}
+                    {user && <Link to="/pedidos"><Receipt size={22} /> Meus pedidos</Link>}
                     <Link to="/cupons"><Ticket size={22} /> Cupons de desconto</Link>
                     {user && <Link to="/feed?aba=salvos"><BookmarkSimple size={22} /> Publicações salvas</Link>}
                     <hr />
                     {businesses.length > 0 ? (
-                        <Link to="/painel"><ChartLineUp size={22} /> Painel do meu comércio</Link>
+                        <Link to="/painel"><ChartLineUp size={22} /> Painel de controle da loja</Link>
                     ) : (
                         <Link to="/comercio/novo"><Storefront size={22} /> Cadastrar meu comércio</Link>
                     )}
@@ -136,8 +137,11 @@ export function Layout(){
         return <Navigate to="/boas-vindas" replace />;
     }
 
+    // O painel da loja e a administração usam a largura toda no computador.
+    const wide = location.pathname.startsWith('/painel') || location.pathname.startsWith('/admin');
+
     return (
-        <div className="shell">
+        <div className={`shell${wide ? ' shell--wide' : ''}`}>
             <a className="skip" href="#conteudo">Pular para o conteúdo</a>
             <header className="topbar">
                 <Brand />

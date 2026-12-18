@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, ChartLineUp, Crown, PushPin, ShieldCheck, Storefront, Ticket } from '@phosphor-icons/react';
+import { Bell, ChartLineUp, Crown, PushPin, Receipt, ShieldCheck, Storefront, Ticket } from '@phosphor-icons/react';
 import { api } from '../lib/api';
 import { useApp, useLoad } from '../lib/app';
 import { timeAgo } from '../lib/format';
@@ -46,9 +46,10 @@ export function Account(){
 
             <nav className="menu-list card" aria-label="Atalhos da conta">
                 <Link to="/notificacoes"><Bell size={22} aria-hidden="true" /> Notificações</Link>
+                <Link to="/pedidos"><Receipt size={22} aria-hidden="true" /> Meus pedidos</Link>
                 <Link to="/cupons?aba=meus"><Ticket size={22} aria-hidden="true" /> Meus cupons</Link>
                 {businesses.length > 0
-                    ? <Link to="/painel"><ChartLineUp size={22} aria-hidden="true" /> Painel do meu comércio</Link>
+                    ? <Link to="/painel"><ChartLineUp size={22} aria-hidden="true" /> Painel de controle da loja</Link>
                     : <Link to="/comercio/novo"><Storefront size={22} aria-hidden="true" /> Cadastrar meu comércio</Link>}
                 <Link to="/comercio/novo?indicar=1"><PushPin size={22} aria-hidden="true" /> Indicar um comércio do bairro</Link>
                 <Link to="/planos"><Crown size={22} aria-hidden="true" /> Planos e anúncios</Link>
