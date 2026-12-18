@@ -12,7 +12,7 @@ A navegação segue o instaComex (barra flutuante com cinco abas, entrada como v
 
 - **Feed** com as publicações dos comércios: curtir, comentar, salvar, compartilhar; abas Recentes, Em alta, Seguindo e Salvos.
 - **Stories de 24 horas** no topo do feed, em tela cheia.
-- **Catálogo das lojas com pedido pelo WhatsApp**: o morador escolhe os itens e o aplicativo monta a mensagem do pedido.
+- **Catálogo das lojas com pedido pelo aplicativo** (ou pelo WhatsApp): o morador escolhe os itens, fecha o pedido e acompanha cada etapa.
 - **Busca geral**: uma caixa só para achar comércio, produto, oferta, publicação ou aviso.
 - **Ofertas do dia** dos mercados, com **comparador de preços** (busque "arroz" e veja do mais barato ao mais caro) e **lista de compras** que dá para mandar pelo WhatsApp.
 - **Mapa do comércio** com todos os pontos da região, filtros por bairro e categoria, "aberto agora", rota e botão de WhatsApp.
@@ -20,7 +20,12 @@ A navegação segue o instaComex (barra flutuante com cinco abas, entrada como v
 - **Mural do bairro**: avisos, eventos, vagas, achados e perdidos e doações.
 - Avaliações com estrelas, seguir comércios, notificações e telefones úteis.
 
-**Para o comerciante**
+**Para o comerciante: painel de controle da loja**
+
+- **Pedidos pelo aplicativo**: o cliente fecha o pedido no catálogo (retirada ou entrega, forma de pagamento, observação) e a loja conduz pela fila de pedidos: aceitar, preparar, enviar ou liberar para retirada, concluir ou recusar. O cliente é avisado a cada etapa e acompanha em "Meus pedidos".
+- **Vendas**: faturamento de hoje, 7 e 30 dias, valor médio por pedido, gráfico diário e os itens mais vendidos.
+- **Configurações de venda**: ligar ou desligar os pedidos, taxa de entrega e chave Pix da loja.
+- No computador o painel tem menu lateral (Vender, Anunciar, Minha loja); no celular, uma faixa de atalhos.
 
 - Cadastro gratuito: o comércio já aparece no mapa e na busca.
 - **Plano mensal para publicar** quantas vezes quiser (regra central do aplicativo: sem plano ativo, o servidor recusa a publicação).
@@ -113,7 +118,7 @@ O banco é um arquivo SQLite (`server/data/`) e as fotos ficam em `server/upload
 npm test
 ```
 
-São 27 testes de API com banco em memória: plano obrigatório para publicar, Pix simulado, renovação e vencimento, ofertas e comparador, anúncios, cupons, mural e denúncias, indicação e posse de comércio, upload de imagens, a integração com o Mercado Pago, stories, catálogo, busca e as ferramentas da administração.
+São 31 testes de API com banco em memória: plano obrigatório para publicar, Pix simulado, renovação e vencimento, ofertas e comparador, anúncios, cupons, mural e denúncias, indicação e posse de comércio, upload de imagens, a integração com o Mercado Pago, stories, catálogo, busca, as ferramentas da administração, os pedidos pelo aplicativo e o relatório de vendas.
 
 ## Estrutura
 
@@ -136,7 +141,7 @@ conecta-sao-pedro/
 ## O que ficou de fora desta versão
 
 - **Recuperar senha por e-mail** (precisa de um serviço de envio de e-mails). Por enquanto a administração gera uma senha provisória em Administração > Usuários.
-- **Pagamento do pedido dentro do aplicativo**: o pedido do catálogo vai pronto pelo WhatsApp, e o pagamento é combinado com o comerciante.
+- **Pagamento do pedido dentro do aplicativo**: o pedido é registrado e acompanhado no aplicativo, mas o pagamento é feito direto com a loja (Pix dela, dinheiro ou cartão na entrega). Receber o dinheiro pelo aplicativo e repassar às lojas exige uma conta de marketplace no gateway e é um passo à parte.
 - **Cobrança recorrente automática** no cartão ou Pix Automático: hoje a renovação é manual, com aviso.
 - **Notificações push** no celular: por enquanto os avisos aparecem dentro do aplicativo.
 - **Termos de uso e política de privacidade** (LGPD), necessários antes de abrir ao público.

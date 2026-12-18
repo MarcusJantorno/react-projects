@@ -649,6 +649,11 @@ select.input option {
     flex: 1;
 }
 
+/* Um botão dentro do aviso fica do tamanho do próprio texto, sem esticar. */
+.notice > span.btn {
+    flex: none;
+}
+
 .notice strong {
     color: var(--text);
 }
