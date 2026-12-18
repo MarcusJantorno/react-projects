@@ -25,7 +25,7 @@ if(hasData && !reset){
 
 if(reset){
     db.pragma('foreign_keys = OFF');
-    for(const table of ['stories', 'products', 'notifications', 'reports', 'notices', 'reviews', 'coupon_claims', 'coupons', 'offers', 'follows', 'comments',
+    for(const table of ['order_items', 'orders', 'stories', 'products', 'notifications', 'reports', 'notices', 'reviews', 'coupon_claims', 'coupons', 'offers', 'follows', 'comments',
         'post_saves', 'post_likes', 'posts', 'payments', 'ads', 'subscriptions', 'claims', 'business_stats', 'businesses', 'users']){
         db.prepare(`DELETE FROM ${table}`).run();
     }
@@ -392,6 +392,40 @@ const PRODUCTS = {
 for(const [key, list] of Object.entries(PRODUCTS)){
     for(const [name, description, section, price] of list){
         insertProduct.run(ids[key].id, name, description, section, price, nowISO());
+    }
+}
+
+// ---- pedidos pelo aplicativo (para o painel de vendas das lojas com catálogo) ----
+
+const insertOrder = db.prepare(`
+    INSERT INTO orders (code, business_id, user_id, customer_name, customer_phone, status, fulfillment, address, payment_method, note,
+        subtotal_cents, delivery_fee_cents, total_cents, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`);
+const insertOrderItem = db.prepare('INSERT INTO order_items (order_id, product_id, name, price_cents, quantity) VALUES (?, ?, ?, ?, ?)');
+const CUSTOMERS = [[residents[0], 'Ana Paula'], [residents[1], 'Carlos Henrique'], [residents[2], 'Dona Marlene'], [residents[3], 'Jéssica Lima']];
+let orderCount = 0;
+for(const key of Object.keys(PRODUCTS)){
+    const business = ids[key];
+    const catalog = db.prepare('SELECT id, name, price_cents FROM products WHERE business_id = ? ORDER BY id').all(business.id);
+    db.prepare('UPDATE businesses SET delivery_fee_cents = 500, pix_key = ? WHERE id = ?').run(`${key}@example.com`, business.id);
+    // 14 pedidos concluídos espalhados pelos últimos dias e dois em aberto (um novo e um em preparo).
+    for(let index = 0; index < 16; index++){
+        const status = index === 15 ? 'new' : index === 14 ? 'accepted' : 'done';
+        const hoursAgo = index >= 14 ? (index === 15 ? 0.2 : 0.6) : 6 + index * 23;
+        const [userId, name] = CUSTOMERS[(index + key.length) % CUSTOMERS.length];
+        const delivery = Boolean(business.delivery) && index % 2 === 0;
+        const chosen = [catalog[index % catalog.length], catalog[(index + 2) % catalog.length]];
+        const lines = chosen.map((product, position) => ({ ...product, quantity: 1 + ((index + position) % 2) }));
+        const subtotal = lines.reduce((sum, line) => sum + line.price_cents * line.quantity, 0);
+        const fee = delivery ? 500 : 0;
+        const when = addDays(nowISO(), -hoursAgo / 24);
+        const result = insertOrder.run(`DEMO${String(++orderCount).padStart(2, '0')}`, business.id, userId, name, '27990000001', status,
+            delivery ? 'delivery' : 'pickup', delivery ? 'Rua de Exemplo, 45 (endereço fictício)' : null, ['pix', 'cash', 'card'][index % 3],
+            index === 15 ? 'Sem cebola, por favor.' : '', subtotal, fee, subtotal + fee, when, when);
+        for(const line of lines){
+            insertOrderItem.run(result.lastInsertRowid, line.id, line.name, line.price_cents, line.quantity);
+        }
     }
 }
 

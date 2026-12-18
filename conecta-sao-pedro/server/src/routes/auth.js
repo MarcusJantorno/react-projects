@@ -29,7 +29,11 @@ function session(userId){
     const user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
     const businesses = db.prepare(`
         SELECT id, name, slug, category, logo_url, status FROM businesses WHERE owner_id = ? ORDER BY id
-    `).all(userId).map((business) => ({ ...business, subscription: subscriptionOf(business.id) }));
+    `).all(userId).map((business) => ({
+        ...business,
+        subscription: subscriptionOf(business.id),
+        new_orders: db.prepare(`SELECT COUNT(*) AS total FROM orders WHERE business_id = ? AND status = 'new'`).get(business.id).total
+    }));
     const unread = db.prepare('SELECT COUNT(*) AS total FROM notifications WHERE user_id = ? AND read = 0').get(userId).total;
     return { user: publicUser(user), businesses, unread };
 }

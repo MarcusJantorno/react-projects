@@ -282,6 +282,38 @@ db.exec(`
     );
     CREATE INDEX IF NOT EXISTS idx_products_business ON products(business_id, section, name);
 
+    CREATE TABLE IF NOT EXISTS orders (
+        id INTEGER PRIMARY KEY,
+        code TEXT NOT NULL UNIQUE,
+        business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        customer_name TEXT NOT NULL,
+        customer_phone TEXT,
+        status TEXT NOT NULL DEFAULT 'new',
+        fulfillment TEXT NOT NULL,
+        address TEXT,
+        payment_method TEXT NOT NULL,
+        note TEXT NOT NULL DEFAULT '',
+        subtotal_cents INTEGER NOT NULL,
+        delivery_fee_cents INTEGER NOT NULL DEFAULT 0,
+        total_cents INTEGER NOT NULL,
+        cancel_reason TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_orders_business ON orders(business_id, status, id);
+    CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id, id);
+
+    CREATE TABLE IF NOT EXISTS order_items (
+        id INTEGER PRIMARY KEY,
+        order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+        product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+        name TEXT NOT NULL,
+        price_cents INTEGER NOT NULL,
+        quantity INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
+
     CREATE TABLE IF NOT EXISTS business_stats (
         business_id INTEGER NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
         day TEXT NOT NULL,
@@ -300,6 +332,9 @@ function addColumn(table, column, definition){
 }
 addColumn('users', 'blocked', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('notices', 'pinned', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('businesses', 'orders_enabled', 'INTEGER NOT NULL DEFAULT 1');
+addColumn('businesses', 'delivery_fee_cents', 'INTEGER NOT NULL DEFAULT 0');
+addColumn('businesses', 'pix_key', 'TEXT');
 
 // Planos, pacotes de anúncio e ajustes nascem com os valores padrão e depois ficam por conta do admin.
 const insertPlan = db.prepare(`

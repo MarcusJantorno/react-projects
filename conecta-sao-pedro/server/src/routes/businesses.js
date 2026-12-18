@@ -84,6 +84,9 @@ function parseBusiness(body){
         hours: parseHours(body.hours),
         document: document || null,
         delivery: body.delivery ? 1 : 0,
+        orders_enabled: body.orders_enabled === false ? 0 : 1,
+        delivery_fee_cents: integer(body.delivery_fee_cents, 'Taxa de entrega', { min: 0, max: 100000, required: false }) || 0,
+        pix_key: text(body.pix_key, 'Chave Pix', { max: 80, required: false }) || null,
         search_text: normalize(`${name} ${categoryName} ${bairro} ${description}`)
     };
 }
@@ -160,9 +163,11 @@ router.post('/', requireAuth, (req, res) => {
     const create = db.transaction(() => {
         const result = db.prepare(`
             INSERT INTO businesses (owner_id, created_by, name, slug, category, description, whatsapp, phone, instagram, address,
-                bairro, lat, lng, logo_url, cover_url, hours, document, delivery, status, search_text, created_at)
+                bairro, lat, lng, logo_url, cover_url, hours, document, delivery, orders_enabled, delivery_fee_cents, pix_key,
+                status, search_text, created_at)
             VALUES (@owner_id, @created_by, @name, @slug, @category, @description, @whatsapp, @phone, @instagram, @address,
-                @bairro, @lat, @lng, @logo_url, @cover_url, @hours, @document, @delivery, @status, @search_text, @created_at)
+                @bairro, @lat, @lng, @logo_url, @cover_url, @hours, @document, @delivery, @orders_enabled, @delivery_fee_cents, @pix_key,
+                @status, @search_text, @created_at)
         `).run({
             ...data,
             owner_id: isOwner ? req.user.id : null,
@@ -187,7 +192,7 @@ router.get('/:id/manage', requireAuth, (req, res) => {
     const business = ownedBusiness(req, req.params.id);
     const { search_text: searchText, ...rest } = business;
     res.json({
-        business: { ...rest, hours: business.hours ? JSON.parse(business.hours) : null, delivery: Boolean(business.delivery) },
+        business: { ...rest, hours: business.hours ? JSON.parse(business.hours) : null, delivery: Boolean(business.delivery), orders_enabled: Boolean(business.orders_enabled) },
         subscription: subscriptionOf(business.id)
     });
 });
@@ -199,6 +204,7 @@ router.put('/:id', requireAuth, (req, res) => {
         UPDATE businesses SET name = @name, category = @category, description = @description, whatsapp = @whatsapp,
             phone = @phone, instagram = @instagram, address = @address, bairro = @bairro, lat = @lat, lng = @lng,
             logo_url = @logo_url, cover_url = @cover_url, hours = @hours, document = @document, delivery = @delivery,
+            orders_enabled = @orders_enabled, delivery_fee_cents = @delivery_fee_cents, pix_key = @pix_key,
             search_text = @search_text
         WHERE id = @id
     `).run({ ...data, id: business.id });

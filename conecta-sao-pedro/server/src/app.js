@@ -20,6 +20,7 @@ import { router as adminRouter } from './routes/admin.js';
 import { router as uploadsRouter } from './routes/uploads.js';
 import { router as storiesRouter } from './routes/stories.js';
 import { router as productsRouter } from './routes/products.js';
+import { router as ordersRouter } from './routes/orders.js';
 
 export function createApp(){
     const app = express();
@@ -70,6 +71,7 @@ export function createApp(){
     app.use('/api/uploads', uploadsRouter);
     app.use('/api/stories', storiesRouter);
     app.use('/api/products', productsRouter);
+    app.use('/api/orders', ordersRouter);
     app.use('/api', postsRouter);
     app.use('/api', communityRouter);
     app.use('/api', (req, res) => {

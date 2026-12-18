@@ -127,6 +127,7 @@ export function track(businessId, type){
 export const BUSINESS_SELECT = `
     SELECT b.id, b.owner_id, b.name, b.slug, b.category, b.description, b.whatsapp, b.phone, b.instagram,
         b.address, b.bairro, b.lat, b.lng, b.logo_url, b.cover_url, b.hours, b.delivery, b.status, b.verified, b.created_at,
+        b.orders_enabled, b.delivery_fee_cents,
         (SELECT s.plan_id FROM subscriptions s WHERE s.business_id = b.id AND s.current_period_end > @now) AS active_plan,
         (SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.business_id = b.id) AS rating,
         (SELECT COUNT(*) FROM reviews r WHERE r.business_id = b.id) AS reviews_count,
@@ -140,6 +141,8 @@ export function presentBusiness(row){
         ...rest,
         hours: hours ? JSON.parse(hours) : null,
         delivery: Boolean(row.delivery),
+        // Só recebe pedido pelo aplicativo quem deixou ligado e está com o plano em dia.
+        orders_enabled: Boolean(row.orders_enabled && row.active_plan),
         verified: Boolean(row.verified),
         subscriber: Boolean(row.active_plan),
         claimed: Boolean(ownerId)
