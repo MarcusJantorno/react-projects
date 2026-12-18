@@ -10,7 +10,7 @@
         "seed": "node src/seed.js",
         "import": "node src/importer/cli.js",
         "import:prepare": "node src/importer/prepare.js",
-        "test": "node --test test/api.test.js test/mercadopago.test.js test/extras.test.js test/orders.test.js test/import.test.js"
+        "test": "node --test test/api.test.js test/mercadopago.test.js test/extras.test.js test/orders.test.js test/import.test.js test/deploy.test.js"
     },
     "dependencies": {
         "bcryptjs": "^3.0.2",

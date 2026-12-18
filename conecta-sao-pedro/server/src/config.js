@@ -6,12 +6,23 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const isProduction = process.env.NODE_ENV === 'production';
 const devSecret = 'dev-secret-troque-em-producao';
 
+// simulado: nenhum valor é cobrado e a tela tem um botão que aprova o pagamento (desenvolvimento e demonstração).
+// mercadopago: Pix e cartão de verdade.
+// manual: sem cobrança pelo aplicativo; a administração libera os planos à mão.
 function pickProvider(){
     const asked = (process.env.PAYMENT_PROVIDER || '').toLowerCase();
-    if(asked === 'simulado' || asked === 'mercadopago'){
+    if(['simulado', 'mercadopago', 'manual'].includes(asked)){
         return asked;
     }
-    return process.env.MP_ACCESS_TOKEN ? 'mercadopago' : 'simulado';
+    if(process.env.MP_ACCESS_TOKEN){
+        return 'mercadopago';
+    }
+    // No ar sem credenciais do gateway, o padrão seguro é não cobrar nem simular nada.
+    return isProduction ? 'manual' : 'simulado';
+}
+
+function hostName(value){
+    return (value || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[/:].*$/, '');
 }
 
 export const config = {
@@ -33,11 +44,15 @@ export const config = {
     admin: {
         email: process.env.ADMIN_EMAIL || '',
         password: process.env.ADMIN_PASSWORD || ''
-    }
+    },
+    // Endereços de atalho opcionais: quem abre painel.seudominio cai no painel da loja; admin.seudominio, na administração.
+    panelHost: hostName(process.env.PANEL_HOST),
+    adminHost: hostName(process.env.ADMIN_HOST),
+    // Na primeira subida, com o banco vazio, já traz os comércios reais da região.
+    importOnFirstStart: process.env.IMPORT_ON_FIRST_START === 'true'
 };
 
-// Trava de segurança: em produção não dá para subir com segredo padrão,
-// nem com pagamento simulado sem que isso tenha sido pedido de forma explícita.
+// Trava de segurança: em produção não dá para subir com o segredo padrão nem com o Mercado Pago pela metade.
 export function assertSafeConfig(){
     if(!isProduction){
         return;
@@ -48,8 +63,8 @@ export function assertSafeConfig(){
     if(config.paymentProvider === 'mercadopago' && !config.mp.accessToken){
         throw new Error('PAYMENT_PROVIDER=mercadopago exige MP_ACCESS_TOKEN.');
     }
-    if(config.paymentProvider === 'simulado' && process.env.PAYMENT_PROVIDER !== 'simulado'){
-        throw new Error('Defina MP_ACCESS_TOKEN (ou PAYMENT_PROVIDER=simulado para uma demonstração) antes de rodar em produção.');
+    if(!process.env.PUBLIC_URL || !/^https?:\/\/[^/\s]+$/.test(config.publicUrl)){
+        throw new Error('Defina PUBLIC_URL com o endereço público do aplicativo, por exemplo https://app.seudominio.com.br.');
     }
 }
 

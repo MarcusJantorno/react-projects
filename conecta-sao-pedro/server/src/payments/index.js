@@ -5,8 +5,9 @@ import { extendSubscription, notify } from '../services.js';
 import { nowISO, addDays } from '../util.js';
 import * as mercadopago from './mercadopago.js';
 import * as simulado from './simulado.js';
+import * as manual from './manual.js';
 
-export const gateway = config.paymentProvider === 'mercadopago' ? mercadopago : simulado;
+export const gateway = { mercadopago, simulado, manual }[config.paymentProvider];
 
 const PUBLIC_FIELDS = `id, business_id, kind, plan_id, ad_id, days, description, amount_cents, method, provider,
     status, pix_code, pix_qr, checkout_url, expires_at, paid_at, created_at`;

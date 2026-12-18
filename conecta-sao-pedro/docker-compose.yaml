@@ -1,0 +1,37 @@
+# Publicação no Coolify (Build Pack: Docker Compose). O passo a passo está no README, em "Colocar no ar com Coolify".
+# As variáveis abaixo aparecem prontas para preencher na tela "Environment Variables" do Coolify.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    expose:
+      - "3333"
+    environment:
+      # Endereço público do aplicativo, com https. Ex.: https://app.seudominio.com.br
+      - PUBLIC_URL=${PUBLIC_URL:?}
+      # Conta de administrador criada na primeira subida (senha com 8+ caracteres).
+      - ADMIN_EMAIL=${ADMIN_EMAIL:?}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?}
+      # Segredo dos logins: o Coolify gera sozinho e mantém entre as publicações.
+      - JWT_SECRET=${SERVICE_PASSWORD_64_JWT}
+      # Mercado Pago. Vazio = sem cobrança pelo aplicativo (a administração libera os planos).
+      - MP_ACCESS_TOKEN=${MP_ACCESS_TOKEN:-}
+      - MP_WEBHOOK_SECRET=${MP_WEBHOOK_SECRET:-}
+      - PAYMENT_PROVIDER=${PAYMENT_PROVIDER:-}
+      # Atalhos opcionais. Ex.: painel.seudominio.com.br e admin.seudominio.com.br
+      - PANEL_HOST=${PANEL_HOST:-}
+      - ADMIN_HOST=${ADMIN_HOST:-}
+      # Na primeira subida, com o banco vazio, já cadastra os comércios reais da região.
+      - IMPORT_ON_FIRST_START=${IMPORT_ON_FIRST_START:-true}
+    volumes:
+      # Banco de dados e fotos enviadas.
+      - conecta-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3333/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  conecta-data:

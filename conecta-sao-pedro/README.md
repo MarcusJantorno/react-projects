@@ -122,7 +122,41 @@ Como a confirmação funciona:
 
 **O que ainda precisa ser validado por você:** a integração foi testada contra respostas imitadas da API (formato das chamadas, assinatura do webhook, valor divergente, erros), mas **não contra o Mercado Pago real**, porque isso exige as suas credenciais. Faça um pagamento de teste com usuários de teste antes de divulgar. Dois pontos a conferir nessa hora: a regra de assinatura do webhook foi implementada conforme o padrão conhecido da plataforma (a página de documentação consultada não trazia a fórmula); e a documentação atual do Pix já apresenta também a API de Orders (`/v1/orders`), enquanto este projeto usa a API de Payments (`/v1/payments`). Toda a integração está em um arquivo só, `server/src/payments/mercadopago.js`, para facilitar qualquer ajuste.
 
-## Colocar no ar
+## Colocar no ar com Coolify
+
+O projeto já vem com `Dockerfile` e `docker-compose.yaml` prontos para o [Coolify](https://coolify.io). Um contêiner só entrega o aplicativo dos moradores, o painel das lojas (`/painel`) e a administração (`/admin`).
+
+1. **DNS**: no seu provedor de domínio, crie um registro `A` apontando para o IP da VPS. Ex.: `app.seudominio.com.br`. Se quiser os atalhos, crie também `painel.` e `admin.`.
+2. **Novo recurso**: no Coolify, abra o projeto, **+ New** > **Public Repository** e informe o endereço do repositório e o branch.
+3. **Build**: escolha **Docker Compose**. Em **Base Directory** coloque `/conecta-sao-pedro` e em **Docker Compose Location**, `/docker-compose.yaml`.
+4. **Domínio**: no serviço `app`, informe o endereço com a porta interna no fim: `https://app.seudominio.com.br:3333`. Para os atalhos, acrescente separados por vírgula: `https://painel.seudominio.com.br:3333,https://admin.seudominio.com.br:3333`.
+5. **Variáveis** (tela Environment Variables, já aparecem listadas):
+
+   | Variável | O que colocar |
+   |---|---|
+   | `PUBLIC_URL` | o endereço do aplicativo, igual ao do domínio, sem a porta: `https://app.seudominio.com.br` |
+   | `ADMIN_EMAIL` e `ADMIN_PASSWORD` | a conta de administrador (senha com 8 ou mais caracteres) |
+   | `PANEL_HOST` e `ADMIN_HOST` | opcionais: `painel.seudominio.com.br` e `admin.seudominio.com.br` |
+   | `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET` | opcionais: credenciais do Mercado Pago (veja abaixo) |
+
+   O segredo dos logins (`JWT_SECRET`) o Coolify gera sozinho.
+6. **Deploy**. Na primeira subida o aplicativo cria a conta de administrador e cadastra os comércios reais da região. O Coolify emite o certificado `https` sozinho.
+
+Depois de no ar:
+
+- **Aplicativo**: `https://app.seudominio.com.br`
+- **Painel das lojas**: `https://app.seudominio.com.br/painel` (ou o atalho `painel.seudominio.com.br`)
+- **Administração**: `https://app.seudominio.com.br/admin` (ou o atalho `admin.seudominio.com.br`)
+
+Os atalhos só redirecionam para o endereço principal: o aplicativo vive em um endereço só, então o login e a instalação no celular valem para tudo.
+
+**Dados**: o banco e as fotos ficam no volume `conecta-data` (pasta `/data` do contêiner), que o Coolify mantém entre as publicações. Faça cópia dele: é tudo o que o aplicativo guarda. Apagar o recurso no Coolify com a opção de apagar volumes apaga os dados.
+
+**Pagamentos**: sem `MP_ACCESS_TOKEN`, o aplicativo sobe **sem cobrança on-line**: o comerciante vê o aviso para combinar com a administração e você libera o plano em Administração > Comércios > "Liberar plano". Ao preencher `MP_ACCESS_TOKEN` e publicar de novo, o Pix e o cartão passam a valer; cadastre no Mercado Pago o webhook `https://app.seudominio.com.br/api/webhooks/mercadopago`. Antes de cobrar de verdade, teste com as credenciais de teste.
+
+Os nomes das telas podem mudar um pouco conforme a versão do Coolify.
+
+### Sem Coolify
 
 ```bash
 npm install
@@ -130,9 +164,9 @@ npm run build                      # gera o aplicativo web em web/dist
 NODE_ENV=production npm start      # um processo só serve a API e o aplicativo
 ```
 
-Em produção o servidor só sobe com `JWT_SECRET` definido (24+ caracteres) e com `MP_ACCESS_TOKEN` (ou `PAYMENT_PROVIDER=simulado`, apenas para demonstração). Defina também `ADMIN_EMAIL` e `ADMIN_PASSWORD` para criar a conta de administrador.
+Em produção o servidor só sobe com `JWT_SECRET` (24+ caracteres) e `PUBLIC_URL` definidos. Defina também `ADMIN_EMAIL` e `ADMIN_PASSWORD` para criar a conta de administrador. As demais variáveis estão explicadas em `server/.env.example`.
 
-O banco é um arquivo SQLite (`server/data/`) e as fotos ficam em `server/uploads/`: use um servidor com **disco persistente** (VPS, Render com disco, Railway com volume) e faça cópia dessas duas pastas. O endereço precisa ser `https://` para o aplicativo ser instalável e para o Mercado Pago aceitar o webhook.
+O banco é um arquivo SQLite (`server/data/`) e as fotos ficam em `server/uploads/`: use um servidor com **disco persistente** e faça cópia dessas duas pastas. O endereço precisa ser `https://` para o aplicativo ser instalável e para o Mercado Pago aceitar o webhook.
 
 ## Testes
 
@@ -140,12 +174,14 @@ O banco é um arquivo SQLite (`server/data/`) e as fotos ficam em `server/upload
 npm test
 ```
 
-São 36 testes de API com banco em memória: plano obrigatório para publicar, Pix simulado, renovação e vencimento, ofertas e comparador, anúncios, cupons, mural e denúncias, indicação e posse de comércio, upload de imagens, a integração com o Mercado Pago, stories, catálogo, busca, as ferramentas da administração, os pedidos pelo aplicativo, o relatório de vendas e a importação de comércios (base aberta e planilha).
+São 40 testes de API com banco em memória: plano obrigatório para publicar, Pix simulado, renovação e vencimento, ofertas e comparador, anúncios, cupons, mural e denúncias, indicação e posse de comércio, upload de imagens, a integração com o Mercado Pago, stories, catálogo, busca, as ferramentas da administração, os pedidos pelo aplicativo, o relatório de vendas, a importação de comércios (base aberta e planilha) e a publicação (verificação de saúde, modo sem gateway e atalhos de endereço).
 
 ## Estrutura
 
 ```
 conecta-sao-pedro/
+├── Dockerfile               imagem única com a API e o aplicativo
+├── docker-compose.yaml      publicação no Coolify
 ├── server/                  API (Node + Express + SQLite)
 │   ├── src/config.js        bairros, categorias, planos e limites
 │   ├── src/db.js            tabelas do banco

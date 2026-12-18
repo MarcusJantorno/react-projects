@@ -1,0 +1,11 @@
+node_modules
+**/node_modules
+web/dist
+web/dev-dist
+server/data
+server/uploads
+server/test
+.env
+**/.env
+*.log
+.git

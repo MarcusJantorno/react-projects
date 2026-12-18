@@ -58,6 +58,12 @@ export function PanelBilling({ business, onChanged }){
                 </p>
             )}
 
+            {provider === 'manual' && (
+                <p className="notice notice--warn">
+                    <span><strong>Pagamento pelo aplicativo ainda não está ativo.</strong> Combine o pagamento com a administração: o plano é liberado na hora e aparece aqui.</span>
+                </p>
+            )}
+
             <section className="plans">
                 {meta.plans.map((plan) => {
                     const current = active && subscription.plan_id === plan.id;

@@ -140,6 +140,12 @@ export function importSnapshot(options){
     return importRecords(loadSnapshot().records, options);
 }
 
+// Primeira subida do servidor: com o banco ainda sem comércio nenhum, entra a base aberta. Depois disso não faz nada.
+export function importIfEmpty(){
+    const { total } = db.prepare('SELECT COUNT(*) AS total FROM businesses').get();
+    return total === 0 ? importSnapshot() : null;
+}
+
 // Números para a tela do admin: o que a base tem e quanto dela já está no aplicativo.
 export function importStatus(){
     const totals = db.prepare(`

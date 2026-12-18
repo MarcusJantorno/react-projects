@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import multer from 'multer';
 import { rateLimit } from 'express-rate-limit';
 import { config } from './config.js';
+import { db } from './db.js';
 import { loadUser } from './auth.js';
 import { HttpError } from './util.js';
 import { router as hubRouter } from './routes/hub.js';
@@ -47,6 +48,25 @@ export function createApp(){
             }
         }
     }));
+    // Endereços de atalho: painel.seudominio leva ao painel da loja e admin.seudominio, à administração.
+    // O aplicativo vive em um endereço só (PUBLIC_URL), assim o login e a instalação valem para tudo.
+    const shortcuts = new Map([[config.panelHost, '/painel'], [config.adminHost, '/admin']].filter(([host]) => host));
+    if(shortcuts.size){
+        app.use((req, res, next) => {
+            const target = shortcuts.get(req.hostname);
+            if(!target || req.path === '/api/health'){
+                return next();
+            }
+            res.redirect(302, `${config.publicUrl}${target}`);
+        });
+    }
+
+    // Usado pela hospedagem para saber se o servidor está de pé e com o banco respondendo.
+    app.get('/api/health', (req, res) => {
+        db.prepare('SELECT 1').get();
+        res.json({ ok: true });
+    });
+
     app.use(express.json({ limit: '300kb' }));
 
     // Freio geral contra enxurrada de curtidas, comentários e cadastros vindos do mesmo endereço.

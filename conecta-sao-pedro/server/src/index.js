@@ -3,6 +3,7 @@ import { config, assertSafeConfig, APP } from './config.js';
 import { db } from './db.js';
 import { createApp } from './app.js';
 import { sendExpiryReminders } from './services.js';
+import { importIfEmpty } from './importer/index.js';
 import { nowISO } from './util.js';
 
 assertSafeConfig();
@@ -32,10 +33,24 @@ function ensureAdmin(){
 
 ensureAdmin();
 
+if(config.importOnFirstStart){
+    const report = importIfEmpty();
+    if(report){
+        console.log(`[importação] ${report.created} comércios reais da região cadastrados na primeira subida.`);
+    }
+}
+
+const PAYMENT_MODES = {
+    mercadopago: 'Mercado Pago',
+    simulado: 'modo simulado (nenhum valor é cobrado)',
+    manual: 'sem cobrança pelo aplicativo (a administração libera os planos)'
+};
+
 const app = createApp();
 app.listen(config.port, () => {
     console.log(`${APP.name} - API em http://localhost:${config.port}`);
-    console.log(`Pagamentos: ${config.paymentProvider === 'mercadopago' ? 'Mercado Pago' : 'modo simulado (nenhum valor é cobrado)'}`);
+    console.log(`Endereço público: ${config.publicUrl}`);
+    console.log(`Pagamentos: ${PAYMENT_MODES[config.paymentProvider]}`);
 });
 
 // De hora em hora: avisa quem está com o plano para vencer ou vencido.
