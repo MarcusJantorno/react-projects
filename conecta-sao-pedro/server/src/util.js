@@ -131,3 +131,24 @@ export function dateOnly(value, label){
 export function formatBRL(cents){
     return (cents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
+
+// Endereço de site ou rede social: aceita sem o "https://" na frente e só deixa passar link da web.
+export function webUrl(value, label){
+    let clean = typeof value === 'string' ? value.trim() : '';
+    if(!clean){
+        return null;
+    }
+    if(!/^https?:\/\//i.test(clean)){
+        clean = `https://${clean}`;
+    }
+    let url = null;
+    try{
+        url = new URL(clean);
+    }catch{
+        url = null;
+    }
+    if(!url || !['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.') || /\s/.test(clean) || clean.length > 200){
+        fail(400, `${label} inválido. Use um endereço como www.minhaloja.com.br.`);
+    }
+    return clean;
+}

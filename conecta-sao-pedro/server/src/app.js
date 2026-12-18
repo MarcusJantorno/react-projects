@@ -17,6 +17,7 @@ import { router as couponsRouter } from './routes/coupons.js';
 import { router as communityRouter } from './routes/community.js';
 import { router as billingRouter, webhookRouter } from './routes/billing.js';
 import { router as adminRouter } from './routes/admin.js';
+import { router as importRouter } from './routes/import.js';
 import { router as uploadsRouter } from './routes/uploads.js';
 import { router as storiesRouter } from './routes/stories.js';
 import { router as productsRouter } from './routes/products.js';
@@ -67,6 +68,7 @@ export function createApp(){
     app.use('/api/coupons', couponsRouter);
     app.use('/api/billing', billingRouter);
     app.use('/api/webhooks', webhookRouter);
+    app.use('/api/admin/import', importRouter);
     app.use('/api/admin', adminRouter);
     app.use('/api/uploads', uploadsRouter);
     app.use('/api/stories', storiesRouter);

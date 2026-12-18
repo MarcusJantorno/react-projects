@@ -24,16 +24,19 @@ function createMap(element, meta, options = {}){
     return map;
 }
 
+// De longe, quem não assina vira um ponto pequeno: com centenas de comércios, só pinos grandes tapariam o mapa.
+const PIN_ZOOM = 17;
+
 function pinIcon(kind, selected){
     return L.divIcon({
-        className: 'pin-wrap',
+        className: `pin-wrap${kind === 'basic' && !selected ? ' pin-wrap--basic' : ''}`,
         html: `<span class="pin pin--${kind}${selected ? ' pin--on' : ''}"></span>`,
         iconSize: [30, 40],
         iconAnchor: [15, 38]
     });
 }
 
-// Mapa do comércio: um pino por ponto. Assinantes aparecem em destaque.
+// Mapa do comércio: um pino por ponto. Assinantes aparecem em destaque em qualquer aproximação.
 export function MapView({ businesses, selectedId, onSelect, focus }){
     const { meta } = useApp();
     const element = useRef(null);
@@ -44,6 +47,10 @@ export function MapView({ businesses, selectedId, onSelect, focus }){
     useEffect(() => {
         map.current = createMap(element.current, meta);
         layer.current = L.layerGroup().addTo(map.current);
+        const node = element.current;
+        const syncZoom = () => node.classList.toggle('map--far', map.current.getZoom() < PIN_ZOOM);
+        map.current.on('zoomend', syncZoom);
+        syncZoom();
         return () => {
             map.current.remove();
             map.current = null;

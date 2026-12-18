@@ -80,7 +80,7 @@ export const BAIRROS = [
 ];
 
 export const CATEGORIES = [
-    { id: 'supermercado', name: 'Supermercados' },
+    { id: 'supermercado', name: 'Supermercados e açougues' },
     { id: 'alimentacao', name: 'Restaurantes e lanches' },
     { id: 'padaria', name: 'Padarias' },
     { id: 'peixaria', name: 'Peixarias e mariscos' },
@@ -90,10 +90,12 @@ export const CATEGORIES = [
     { id: 'beleza', name: 'Beleza e estética' },
     { id: 'moda', name: 'Moda e acessórios' },
     { id: 'construcao', name: 'Material de construção' },
+    { id: 'casa', name: 'Casa e móveis' },
     { id: 'automotivo', name: 'Oficinas e autopeças' },
     { id: 'tecnologia', name: 'Celulares e informática' },
     { id: 'pet', name: 'Pet shops' },
     { id: 'educacao', name: 'Educação e cursos' },
+    { id: 'esporte', name: 'Academias e esporte' },
     { id: 'servicos', name: 'Serviços' },
     { id: 'outros', name: 'Outros' }
 ];

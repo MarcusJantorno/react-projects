@@ -1,7 +1,7 @@
 // Peças pequenas usadas em todas as telas: logo, carregando, vazio, modal, filtros, estrelas...
 import { useEffect, useRef } from 'react';
 import {
-    Bread, BeerBottle, Briefcase, DeviceMobile, FirstAid, Fish, ForkKnife, GraduationCap, Hammer, PawPrint, Pill,
+    Armchair, Barbell, Bread, BeerBottle, Briefcase, DeviceMobile, FirstAid, Fish, ForkKnife, GraduationCap, Hammer, PawPrint, Pill,
     Scissors, ShoppingCart, Star, Storefront, TShirt, Wrench, X, WarningCircle
 } from '@phosphor-icons/react';
 import { initials } from '../lib/format';
@@ -17,10 +17,12 @@ const CATEGORY_ICONS = {
     beleza: Scissors,
     moda: TShirt,
     construcao: Hammer,
+    casa: Armchair,
     automotivo: Wrench,
     tecnologia: DeviceMobile,
     pet: PawPrint,
     educacao: GraduationCap,
+    esporte: Barbell,
     servicos: Briefcase,
     outros: Storefront
 };

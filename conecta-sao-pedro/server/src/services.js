@@ -1,5 +1,5 @@
 import { db, getPlan } from './db.js';
-import { nowISO, addDays, todayBR, fail } from './util.js';
+import { nowISO, addDays, todayBR, slugify, fail } from './util.js';
 
 // ---- assinaturas ----
 
@@ -124,10 +124,21 @@ export function track(businessId, type){
 // ---- leitura de comércios ----
 
 // Campos públicos do comércio + selo de assinante, nota e seguidores. O documento (CPF/CNPJ) nunca sai daqui.
+// Endereço do perfil (/c/nome-do-comercio): nomes repetidos ganham um número no fim.
+export function uniqueSlug(name){
+    const base = slugify(name);
+    let slug = base;
+    let suffix = 2;
+    while(db.prepare('SELECT 1 FROM businesses WHERE slug = ?').get(slug)){
+        slug = `${base}-${suffix++}`;
+    }
+    return slug;
+}
+
 export const BUSINESS_SELECT = `
     SELECT b.id, b.owner_id, b.name, b.slug, b.category, b.description, b.whatsapp, b.phone, b.instagram,
         b.address, b.bairro, b.lat, b.lng, b.logo_url, b.cover_url, b.hours, b.delivery, b.status, b.verified, b.created_at,
-        b.orders_enabled, b.delivery_fee_cents,
+        b.orders_enabled, b.delivery_fee_cents, b.website, b.source,
         (SELECT s.plan_id FROM subscriptions s WHERE s.business_id = b.id AND s.current_period_end > @now) AS active_plan,
         (SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.business_id = b.id) AS rating,
         (SELECT COUNT(*) FROM reviews r WHERE r.business_id = b.id) AS reviews_count,

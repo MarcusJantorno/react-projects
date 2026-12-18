@@ -774,6 +774,31 @@
     transform: rotate(-45deg) scale(1.3);
 }
 
+/* Mapa afastado: os comércios sem plano viram pontos, centrados no local exato. */
+.map.map--far .pin-wrap.pin-wrap--basic {
+    pointer-events: none;
+}
+
+.map.map--far .pin-wrap--basic .pin {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    margin: 31px 8px 0;
+    border-width: 2px;
+    border-radius: 50%;
+    transform: none;
+    box-shadow: 0 1px 4px rgba(13, 33, 69, 0.45);
+    pointer-events: auto;
+}
+
+/* Área de toque maior que o ponto, para acertar com o dedo. */
+.map.map--far .pin-wrap--basic .pin::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+}
+
 .map-card {
     position: relative;
     overflow: hidden;
@@ -2311,4 +2336,79 @@ only screen and
 .top-list strong {
     color: var(--highlight);
     white-space: nowrap;
+}
+
+/* Administração: importação de comércios */
+.import-card {
+    display: grid;
+    gap: 16px;
+    padding: 20px;
+}
+
+.import-card > header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.import-card > header > svg {
+    flex: none;
+    color: var(--accent);
+    margin-top: 2px;
+}
+
+.import-card h2 {
+    font-size: 1.15rem;
+    margin-bottom: 4px;
+}
+
+.import-bairros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.import-bairros strong {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.import-steps {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 22px;
+    list-style: decimal;
+    color: var(--text-soft);
+    font-size: 0.94rem;
+}
+
+.import-note {
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.import-report {
+    display: grid;
+    gap: 14px;
+}
+
+.import-report h3 {
+    font-size: 0.95rem;
+    margin-bottom: 6px;
+}
+
+.import-report ul {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-left: 20px;
+    list-style: disc;
+    font-size: 0.9rem;
+    color: var(--text-soft);
+    overflow-wrap: anywhere;
 }

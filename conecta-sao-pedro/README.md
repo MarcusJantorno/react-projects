@@ -45,6 +45,7 @@ A navegação segue o instaComex (barra flutuante com cinco abas, entrada como v
 - **Assinaturas** a vencer e vencidas, com atalho para chamar o comerciante no WhatsApp.
 - **Comunicados** (notificação para todos, só comerciantes ou só assinantes) e **aviso oficial** fixado no topo do mural.
 - Moderação de anúncios, gráficos de receita e de cadastros, e planilhas (CSV) de comércios, pagamentos e usuários.
+- **Importar comércios**: a base aberta com os comércios reais da região entra com um clique, e uma planilha (CSV) cadastra de uma vez o que faltar.
 
 ## Como rodar
 
@@ -68,6 +69,27 @@ Contas de exemplo (senha `conecta123` em todas):
 | `morador@example.com` | moradora |
 
 Para apagar tudo e recriar os dados de exemplo: `npm run seed -- --reset`.
+
+## Comércios reais da região
+
+O aplicativo já vem com uma base de **264 comércios reais** dos 10 bairros da Grande São Pedro (nome, categoria, bairro, endereço, telefone e ponto no mapa), montada a partir de bases abertas: [Overture Maps](https://overturemaps.org) e [OpenStreetMap](https://www.openstreetmap.org/copyright).
+
+```bash
+npm run import                          # traz a base para o aplicativo
+npm run import -- --conferir            # só mostra o que entraria
+npm run import -- --arquivo lista.csv   # importa uma planilha sua
+```
+
+O mesmo pode ser feito sem terminal, em **Administração > Importar**:
+
+- **Comércios reais da região**: um botão importa a base. Pode repetir quando quiser, nada duplica.
+- **Planilha de comércios**: baixe o modelo, preencha uma linha por comércio (só nome e bairro são obrigatórios), envie o CSV. O aplicativo confere antes de gravar e aponta a linha de cada erro.
+
+Os comércios importados entram no mapa e na busca **sem dono**. O responsável toca em "Este comércio é seu?" no perfil, a administração aprova em "Pedidos de posse" e ele passa a editar os dados, assinar o plano e publicar.
+
+Nenhuma base aberta tem todos os comércios: entra o que já foi mapeado por alguém, e ficam de fora igrejas, escolas, postos públicos e pontos com pouca confirmação de que ainda existem. O que faltar entra pela planilha, pelo cadastro do próprio dono ou pela indicação dos moradores. A origem dos dados, os critérios e o passo a passo para atualizar a base estão em [`server/import/LEIA-ME.md`](server/import/LEIA-ME.md).
+
+Ao colocar o aplicativo no ar, **não rode `npm run seed`** (os dados de exemplo são fictícios): rode só `npm run import`.
 
 ## Planos e preços
 
@@ -118,7 +140,7 @@ O banco é um arquivo SQLite (`server/data/`) e as fotos ficam em `server/upload
 npm test
 ```
 
-São 31 testes de API com banco em memória: plano obrigatório para publicar, Pix simulado, renovação e vencimento, ofertas e comparador, anúncios, cupons, mural e denúncias, indicação e posse de comércio, upload de imagens, a integração com o Mercado Pago, stories, catálogo, busca, as ferramentas da administração, os pedidos pelo aplicativo e o relatório de vendas.
+São 36 testes de API com banco em memória: plano obrigatório para publicar, Pix simulado, renovação e vencimento, ofertas e comparador, anúncios, cupons, mural e denúncias, indicação e posse de comércio, upload de imagens, a integração com o Mercado Pago, stories, catálogo, busca, as ferramentas da administração, os pedidos pelo aplicativo, o relatório de vendas e a importação de comércios (base aberta e planilha).
 
 ## Estrutura
 
@@ -128,6 +150,8 @@ conecta-sao-pedro/
 │   ├── src/config.js        bairros, categorias, planos e limites
 │   ├── src/db.js            tabelas do banco
 │   ├── src/payments/        Mercado Pago, modo simulado e a liberação do que foi pago
+│   ├── src/importer/        importação de comércios (bases abertas e planilha)
+│   ├── import/              base de comércios reais e contorno dos bairros
 │   ├── src/routes/          uma rota por assunto (feed, ofertas, anúncios, cupons...)
 │   ├── src/seed.js          dados de exemplo
 │   └── test/                testes da API

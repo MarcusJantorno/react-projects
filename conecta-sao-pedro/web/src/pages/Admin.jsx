@@ -6,10 +6,12 @@ import { useApp, useLoad } from '../lib/app';
 import { dateBR, dateTimeBR, money, parseMoney, plural, whatsappLink } from '../lib/format';
 import { BarChart } from '../components/ViewsChart';
 import { Empty, ErrorBox, Field, Loading, Modal, PageHead, Tabs } from '../components/ui';
+import AdminImport from './AdminImport';
 
 const TABS = [
     { id: 'overview', name: 'Resumo' },
     { id: 'businesses', name: 'Comércios' },
+    { id: 'import', name: 'Importar' },
     { id: 'subscriptions', name: 'Assinaturas' },
     { id: 'users', name: 'Usuários' },
     { id: 'ads', name: 'Anúncios' },
@@ -19,6 +21,7 @@ const TABS = [
     { id: 'payments', name: 'Pagamentos' },
     { id: 'settings', name: 'Preços' }
 ];
+const SOURCES = { overture: 'base aberta', osm: 'base aberta', planilha: 'planilha' };
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const AD_STATES = {
     awaiting_payment: { label: 'Aguardando pagamento', tone: 'warn' },
@@ -399,10 +402,11 @@ function GrantModal({ business, onClose, onDone }){
 function Businesses(){
     const { toast, categoryName } = useApp();
     const [status, setStatus] = useState('');
+    const [owner, setOwner] = useState('');
     const [text, setText] = useState('');
     const [search, setSearch] = useState('');
     const [granting, setGranting] = useState(null);
-    const list = useLoad(() => api(`/admin/businesses?status=${status}&q=${encodeURIComponent(search)}`), [status, search]);
+    const list = useLoad(() => api(`/admin/businesses?status=${status}&owner=${owner}&q=${encodeURIComponent(search)}`), [status, owner, search]);
 
     useEffect(() => {
         const timer = setTimeout(() => setSearch(text.trim()), 350);
@@ -429,10 +433,17 @@ function Businesses(){
                     <option value="active">Ativos</option>
                     <option value="suspended">Suspensos</option>
                 </select>
+                <select className="input" value={owner} onChange={(event) => setOwner(event.target.value)} aria-label="Responsável">
+                    <option value="">Com ou sem dono</option>
+                    <option value="none">Só os sem dono</option>
+                </select>
             </div>
             {list.loading && <Loading />}
             {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
             {list.data && list.data.businesses.length === 0 && <Empty title="Nenhum comércio encontrado" />}
+            {list.data && list.data.businesses.length > 0 && (
+                <p className="muted">{plural(list.data.businesses.length, 'comércio', 'comércios')}{list.data.businesses.length === 500 ? ' (mostrando os 500 mais recentes)' : ''}</p>
+            )}
             {list.data && list.data.businesses.map((business) => {
                 const state = BUSINESS_STATUS[business.status];
                 const subscription = business.subscription;
@@ -446,7 +457,7 @@ function Businesses(){
                             <span className={`tag tag--${state.tone}`}>{state.label}</span>
                         </header>
                         <p className="muted">
-                            {categoryName(business.category)} · {business.bairro} · {business.owner_name ? `${business.owner_name} (${business.owner_email})` : 'sem responsável (indicado)'}
+                            {categoryName(business.category)} · {business.bairro} · {business.owner_name ? `${business.owner_name} (${business.owner_email})` : `sem responsável (${SOURCES[business.source] || 'indicado'})`}
                         </p>
                         <p className="muted">
                             {subscription && subscription.active ? `${subscription.plan_name} até ${dateBR(subscription.current_period_end)}` : subscription ? 'Plano vencido' : 'Sem plano'}
@@ -677,6 +688,7 @@ export default function Admin(){
             <Tabs options={TABS} value={tab} onChange={setTab} label="Seções da administração" />
             {tab === 'overview' && <Overview />}
             {tab === 'businesses' && <Businesses />}
+            {tab === 'import' && <AdminImport />}
             {tab === 'subscriptions' && <Subscriptions />}
             {tab === 'users' && <Users />}
             {tab === 'ads' && <Ads />}

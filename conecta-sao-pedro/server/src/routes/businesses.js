@@ -3,8 +3,8 @@ import QRCode from 'qrcode';
 import { config, APP, BAIRROS, CATEGORIES, DEFAULT_PLANS } from '../config.js';
 import { db, getSetting } from '../db.js';
 import { requireAuth, ownedBusiness } from '../auth.js';
-import { BUSINESS_SELECT, presentBusiness, subscriptionOf, extendSubscription, notify, track } from '../services.js';
-import { text, oneOf, integer, coordinate, imageUrl, onlyDigits, normalize, slugify, nowISO, todayBR, fail } from '../util.js';
+import { BUSINESS_SELECT, presentBusiness, uniqueSlug, subscriptionOf, extendSubscription, notify, track } from '../services.js';
+import { text, oneOf, integer, coordinate, imageUrl, webUrl, onlyDigits, normalize, nowISO, todayBR, fail } from '../util.js';
 
 export const router = Router();
 
@@ -76,6 +76,7 @@ function parseBusiness(body){
         whatsapp: parsePhone(body.whatsapp, 'WhatsApp'),
         phone: parsePhone(body.phone, 'Telefone'),
         instagram: instagram || null,
+        website: webUrl(body.website, 'Site'),
         address: text(body.address, 'Endereço', { max: 160, required: false }) || null,
         lat,
         lng,
@@ -89,16 +90,6 @@ function parseBusiness(body){
         pix_key: text(body.pix_key, 'Chave Pix', { max: 80, required: false }) || null,
         search_text: normalize(`${name} ${categoryName} ${bairro} ${description}`)
     };
-}
-
-function uniqueSlug(name){
-    const base = slugify(name);
-    let slug = base;
-    let suffix = 2;
-    while(db.prepare('SELECT 1 FROM businesses WHERE slug = ?').get(slug)){
-        slug = `${base}-${suffix++}`;
-    }
-    return slug;
 }
 
 router.get('/', (req, res) => {
@@ -162,10 +153,10 @@ router.post('/', requireAuth, (req, res) => {
     }
     const create = db.transaction(() => {
         const result = db.prepare(`
-            INSERT INTO businesses (owner_id, created_by, name, slug, category, description, whatsapp, phone, instagram, address,
+            INSERT INTO businesses (owner_id, created_by, name, slug, category, description, whatsapp, phone, instagram, website, address,
                 bairro, lat, lng, logo_url, cover_url, hours, document, delivery, orders_enabled, delivery_fee_cents, pix_key,
                 status, search_text, created_at)
-            VALUES (@owner_id, @created_by, @name, @slug, @category, @description, @whatsapp, @phone, @instagram, @address,
+            VALUES (@owner_id, @created_by, @name, @slug, @category, @description, @whatsapp, @phone, @instagram, @website, @address,
                 @bairro, @lat, @lng, @logo_url, @cover_url, @hours, @document, @delivery, @orders_enabled, @delivery_fee_cents, @pix_key,
                 @status, @search_text, @created_at)
         `).run({
@@ -202,7 +193,7 @@ router.put('/:id', requireAuth, (req, res) => {
     const data = parseBusiness(req.body);
     db.prepare(`
         UPDATE businesses SET name = @name, category = @category, description = @description, whatsapp = @whatsapp,
-            phone = @phone, instagram = @instagram, address = @address, bairro = @bairro, lat = @lat, lng = @lng,
+            phone = @phone, instagram = @instagram, website = @website, address = @address, bairro = @bairro, lat = @lat, lng = @lng,
             logo_url = @logo_url, cover_url = @cover_url, hours = @hours, document = @document, delivery = @delivery,
             orders_enabled = @orders_enabled, delivery_fee_cents = @delivery_fee_cents, pix_key = @pix_key,
             search_text = @search_text

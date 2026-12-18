@@ -335,6 +335,11 @@ addColumn('notices', 'pinned', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('businesses', 'orders_enabled', 'INTEGER NOT NULL DEFAULT 1');
 addColumn('businesses', 'delivery_fee_cents', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('businesses', 'pix_key', 'TEXT');
+addColumn('businesses', 'website', 'TEXT');
+// De onde veio o cadastro quando não foi digitado no aplicativo: 'overture', 'osm' ou 'planilha'.
+addColumn('businesses', 'source', 'TEXT');
+addColumn('businesses', 'source_id', 'TEXT');
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_businesses_source ON businesses(source, source_id) WHERE source_id IS NOT NULL');
 
 // Planos, pacotes de anúncio e ajustes nascem com os valores padrão e depois ficam por conta do admin.
 const insertPlan = db.prepare(`

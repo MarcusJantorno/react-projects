@@ -38,13 +38,16 @@ router.get('/businesses', (req, res) => {
         where.push('b.status = @status');
         params.status = req.query.status;
     }
+    if(req.query.owner === 'none'){
+        where.push('b.owner_id IS NULL');
+    }
     const query = normalize(req.query.q);
     if(query){
         where.push('b.search_text LIKE @q');
         params.q = `%${query}%`;
     }
     const rows = db.prepare(`
-        SELECT b.id, b.name, b.slug, b.category, b.bairro, b.status, b.verified, b.created_at, b.owner_id,
+        SELECT b.id, b.name, b.slug, b.category, b.bairro, b.status, b.verified, b.created_at, b.owner_id, b.source,
             u.name AS owner_name, u.email AS owner_email
         FROM businesses b LEFT JOIN users u ON u.id = b.owner_id
         WHERE ${where.join(' AND ')}

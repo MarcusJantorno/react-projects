@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
-    ChartLineUp, Clock, Flag, InstagramLogo, MapPin, MapTrifold, Minus, Motorcycle, NavigationArrow, Newspaper, Phone, Plus, SealCheck, Star,
+    ChartLineUp, Clock, Flag, Globe, InstagramLogo, MapPin, MapTrifold, Minus, Motorcycle, NavigationArrow, Newspaper, Phone, Plus, SealCheck, Star,
     Storefront, Tag, Ticket, WhatsappLogo
 } from '@phosphor-icons/react';
 import { api } from '../lib/api';
@@ -211,6 +211,14 @@ function ClaimModal({ business, onClose, onSent }){
     );
 }
 
+const OPEN_SOURCES = ['overture', 'osm'];
+
+// "https://www.facebook.com/123" vira "Página no Facebook"; os demais mostram só o endereço do site.
+function siteLabel(url){
+    const host = url.replace(/^https?:\/\/(www\.)?/i, '').split(/[/?#]/)[0];
+    return /(^|\.)facebook\.com$/i.test(host) ? 'Página no Facebook' : host;
+}
+
 function About({ business }){
     const { categoryName } = useApp();
     return (
@@ -223,6 +231,9 @@ function About({ business }){
                 {business.whatsapp && <li><WhatsappLogo size={20} aria-hidden="true" /> {phoneMask(business.whatsapp)}</li>}
                 {business.instagram && (
                     <li><InstagramLogo size={20} aria-hidden="true" /> <a href={`https://instagram.com/${business.instagram}`} target="_blank" rel="noreferrer">@{business.instagram}</a></li>
+                )}
+                {business.website && (
+                    <li><Globe size={20} aria-hidden="true" /> <a href={business.website} target="_blank" rel="noreferrer">{siteLabel(business.website)}</a></li>
                 )}
                 {business.delivery && <li><Motorcycle size={20} aria-hidden="true" /> Faz entrega</li>}
                 {business.lat !== null && <li><MapTrifold size={20} aria-hidden="true" /> <Link to={`/mapa?comercio=${business.id}`}>Ver no mapa do bairro</Link></li>}
@@ -374,7 +385,11 @@ export function Business(){
                     <Storefront size={26} aria-hidden="true" />
                     <div>
                         <h2>Este comércio é seu?</h2>
-                        <p className="muted">O ponto foi indicado pela comunidade. Assuma o perfil para atualizar os dados e publicar.</p>
+                        <p className="muted">
+                            {OPEN_SOURCES.includes(business.source)
+                                ? 'Os dados vieram de uma base aberta de comércios e podem estar desatualizados. Assuma o perfil para corrigir e publicar.'
+                                : 'O ponto foi indicado pela comunidade. Assuma o perfil para atualizar os dados e publicar.'}
+                        </p>
                     </div>
                     {business.claim_pending ? (
                         <span className="tag">Pedido em análise</span>

@@ -25,6 +25,7 @@ function toForm(initial){
         whatsapp: source.whatsapp || '',
         phone: source.phone || '',
         instagram: source.instagram || '',
+        website: source.website || '',
         address: source.address || '',
         document: source.document || '',
         delivery: Boolean(source.delivery),
@@ -67,6 +68,7 @@ export function BusinessForm({ initial, suggestion = false, submitLabel, onSubmi
                 whatsapp: form.whatsapp,
                 phone: form.phone,
                 instagram: form.instagram,
+                website: form.website,
                 address: form.address,
                 document: form.document,
                 delivery: form.delivery,
@@ -145,6 +147,11 @@ export function BusinessForm({ initial, suggestion = false, submitLabel, onSubmi
                             <input className="input" inputMode="numeric" value={form.document} onChange={(event) => set('document', event.target.value)} maxLength={18} />
                         </Field>
                     </div>
+                )}
+                {!suggestion && (
+                    <Field label="Site ou página (opcional)" hint="Site, cardápio on-line ou página do Facebook.">
+                        <input className="input" inputMode="url" autoCapitalize="none" value={form.website} onChange={(event) => set('website', event.target.value)} placeholder="www.seucomercio.com.br" maxLength={200} />
+                    </Field>
                 )}
             </section>
 

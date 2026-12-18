@@ -8,7 +8,9 @@
         "dev": "node --watch src/index.js",
         "start": "node src/index.js",
         "seed": "node src/seed.js",
-        "test": "node --test test/api.test.js test/mercadopago.test.js test/extras.test.js test/orders.test.js"
+        "import": "node src/importer/cli.js",
+        "import:prepare": "node src/importer/prepare.js",
+        "test": "node --test test/api.test.js test/mercadopago.test.js test/extras.test.js test/orders.test.js test/import.test.js"
     },
     "dependencies": {
         "bcryptjs": "^3.0.2",
